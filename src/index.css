@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+@plugin 'daisyui';
+
+@theme {
+  --font-sans: 'Roboto', sans-serif;
+  --font-display: 'Manrope', sans-serif;
+  --color-brand: #0f766e;
+  --color-cause: #9a5b3c;
+  --color-cause-tint: #f8f1eb;
+}
+
+body {
+  margin: 0;
+  background: #e5e7eb;
+  color: #1f2937;
+  font-family: var(--font-sans);
+}
+
+#root {
+  min-height: 100dvh;
+}

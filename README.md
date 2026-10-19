@@ -8,9 +8,19 @@ A coordinator looks after one organisation, publishes activities, and keeps a re
 
 Sprint 1 is the current work: sign-in and sign-up.
 
-Both roles can create an account, sign in, and see their home screen. A volunteer lands on Volunteer profile. A coordinator lands on Organization.
+Both roles can create an account, sign in, and see their home screen. A volunteer lands on My profile. A coordinator lands on Organization.
 
-The app is not scaffolded yet. Until the Supabase keys exist, a sprint may be shown with sample data. Those same records go into Supabase once the keys are available.
+```bash
+npm install
+npm run dev
+```
+
+The default layout is 402px wide, the iPhone 17 Pro portrait width. Narrower phones use the full screen.
+
+Until both Supabase keys exist, accounts stay in the browser. Sample sign-in uses the password `goodtogether`:
+
+- Volunteer: maya.chan@email.com
+- Coordinator: hello@neighbourhood.hk
 
 ## How we build it
 
@@ -19,7 +29,7 @@ One React website in this folder. There is no application server. Data and sign-
 | Part | Choice |
 | --- | --- |
 | App | React, Vite, React Router |
-| Look | Tailwind CSS and daisyUI, about 402px wide |
+| Look | Tailwind CSS and daisyUI. Default width is 402px, the iPhone 17 Pro portrait viewport |
 | Sign-in | Supabase Auth, email and password |
 | Data | Supabase Postgres |
 | Dates | date-fns |

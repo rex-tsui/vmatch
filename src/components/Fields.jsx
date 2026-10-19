@@ -1,0 +1,40 @@
+import { useId } from 'react'
+
+const inputClass =
+  'w-full min-w-0 rounded-lg border border-[#D1D5DB] bg-white px-4 py-3.5 text-sm leading-5 text-[#374151] outline-none placeholder:text-[#9CA3AF] focus:border-[#0F766E]'
+
+export function TextField({ label, ...props }) {
+  const id = useId()
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-2">
+      <label htmlFor={id} className="text-[13px] font-semibold leading-[18px] text-[#374151]">
+        {label}
+      </label>
+      <input id={id} className={inputClass} {...props} />
+    </div>
+  )
+}
+
+export function PrimaryButton({ children, ...props }) {
+  return (
+    <button
+      type="button"
+      className="w-full rounded-lg bg-[#0F766E] px-4 py-3.5 text-sm font-semibold leading-5 text-white disabled:opacity-60"
+      {...props}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function SecondaryButton({ children, ...props }) {
+  return (
+    <button
+      type="button"
+      className="w-full rounded-lg border border-[#D1D5DB] bg-white px-4 py-3.5 text-sm leading-5 text-[#1F2937]"
+      {...props}
+    >
+      {children}
+    </button>
+  )
+}
