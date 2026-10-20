@@ -11,8 +11,8 @@ import { organisationDetails } from '../lib/accounts.js'
 function Detail({ title, children }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <h2 className="text-base font-semibold leading-[22px] text-[#1F2937]">{title}</h2>
-      <div className="text-sm leading-[21px] text-[#374151]">{children}</div>
+      <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">{title}</h2>
+      <div className="text-base leading-[22px] text-[#374151]">{children}</div>
     </div>
   )
 }
@@ -26,7 +26,7 @@ export function OrganisationHome() {
       footer={<BottomNav role="coordinator" />}
     >
       <div className="bg-white px-6 pt-2 pb-6">
-        <h1 className="text-[28px] leading-[34px] font-bold text-[#1F2937]">Organization</h1>
+        <h1 className="text-[32px] leading-[38px] font-bold text-[#1F2937]">Organization</h1>
       </div>
       <div className="flex flex-col gap-5 px-6 py-6">
         <div className="flex min-w-0 items-center gap-4">
@@ -38,13 +38,13 @@ export function OrganisationHome() {
             className="size-20 rounded-2xl object-cover"
           />
           <div className="min-w-0">
-            <p className="text-xs text-[#6B7280]">Organization name</p>
-            <p className="text-[23px] leading-7 font-bold break-words text-[#1F2937]">
+            <p className="text-sm text-[#6B7280]">Organization name</p>
+            <p className="text-[28px] leading-[34px] font-bold break-words text-[#1F2937]">
               {session.organisationName}
             </p>
           </div>
         </div>
-        <span className="w-fit rounded-full bg-[#F0FDFA] px-3 py-0.5 text-xs leading-5 text-[#115E59]">
+        <span className="w-fit rounded-full bg-[#F0FDFA] px-3 py-0.5 text-sm leading-5 text-[#115E59]">
           {organisationDetails.tagline}
         </span>
         <section className="flex flex-col gap-5 rounded-xl bg-white p-5 shadow-sm">
@@ -64,7 +64,7 @@ export function OrganisationHome() {
         </section>
         <PrimaryButton>Edit organization</PrimaryButton>
         <Link to="/organisation/account-settings" className="flex items-center justify-between py-2">
-          <span className="text-sm font-medium text-[#374151]">Account settings</span>
+          <span className="text-base leading-[22px] font-medium text-[#374151]">Account settings</span>
           <img src={chevronRight} alt="" width="16" height="16" />
         </Link>
       </div>

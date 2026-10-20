@@ -15,7 +15,7 @@ function DayCell({ day }) {
   const assigned = day !== null && volunteerAssignedDays.includes(day)
   return (
     <div className="flex h-10 flex-col items-center justify-center gap-0.5">
-      <span className={`text-[13px] ${assigned ? 'font-bold text-[#0F766E]' : 'text-[#1F2937]'}`}>
+      <span className={`text-sm ${assigned ? 'font-bold text-[#0F766E]' : 'text-[#1F2937]'}`}>
         {day ?? ''}
       </span>
       <span className={`size-1.5 rounded-full ${assigned ? 'bg-[#0F766E]' : 'bg-transparent'}`} />
@@ -27,10 +27,7 @@ function MonthCalendar() {
   return (
     <section aria-label="May 2025" className="rounded-xl bg-white px-3 py-4 shadow-sm">
       <div className="flex items-center justify-between">
-        <div>
-          <p className="text-[11px] font-semibold text-[#0F766E]">MAY 2025</p>
-          <h2 className="text-base leading-[22px] font-semibold text-[#1F2937]">May 2025</h2>
-        </div>
+        <h2 className="text-lg leading-[22px] font-semibold text-[#1F2937]">May 2025</h2>
         <div className="flex gap-2">
           <button
             type="button"
@@ -48,7 +45,7 @@ function MonthCalendar() {
           </button>
         </div>
       </div>
-      <div className="mt-3 grid grid-cols-7 text-center text-[10px] font-semibold text-[#6B7280]">
+      <div className="mt-3 grid grid-cols-7 text-center text-sm font-semibold text-[#6B7280]">
         {weekdays.map((day) => (
           <span key={day} className="py-1">
             {day}
@@ -62,10 +59,6 @@ function MonthCalendar() {
           ))}
         </div>
       ))}
-      <p className="mt-2 flex items-center gap-2 text-xs text-[#6B7280]">
-        <span className="size-2 rounded-full bg-[#0F766E]" />
-        Assigned shift
-      </p>
     </section>
   )
 }
@@ -77,16 +70,16 @@ export function VolunteerTimetable() {
       footer={<BottomNav role="volunteer" />}
     >
       <div className="bg-white px-6 pt-2 pb-6">
-        <h1 className="text-[28px] leading-[34px] font-bold text-[#1F2937]">Timetable</h1>
+        <h1 className="text-[32px] leading-[38px] font-bold text-[#1F2937]">Timetable</h1>
       </div>
       <div className="flex flex-col gap-4 px-6 py-6">
-        <p className="text-sm leading-[21px] text-[#6B7280]">See the shifts assigned to you.</p>
+        <p className="text-base leading-[22px] text-[#6B7280]">See the shifts assigned to you.</p>
         <ShiftCount count={volunteerShifts.length} />
         {volunteerShifts.map((shift) => (
           <ShiftCard key={shift.id} day={shift.day} month={shift.month} cause={shift.cause} title={shift.title}>
-            <p className="text-[13px] leading-[18px] text-[#6B7280]">{shift.organisation}</p>
-            <p className="text-xs leading-[17px] text-[#6B7280]">{shift.place}</p>
-            <p className="text-xs leading-[17px] text-[#6B7280]">{shift.when}</p>
+            <p className="text-sm leading-5 text-[#6B7280]">{shift.organisation}</p>
+            <p className="text-sm leading-5 text-[#6B7280]">{shift.place}</p>
+            <p className="text-sm leading-5 text-[#6B7280]">{shift.when}</p>
           </ShiftCard>
         ))}
         <MonthCalendar />

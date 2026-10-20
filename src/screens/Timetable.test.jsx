@@ -48,7 +48,6 @@ describe('timetable screens', () => {
     expect(screen.getByText('Food bank evening shift')).toBeInTheDocument()
     expect(screen.getByText('3 assigned')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'May 2025' })).toBeInTheDocument()
-    expect(screen.getByText('Assigned shift')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Timetable' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveAttribute('aria-current')
   })

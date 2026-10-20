@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import building from '../assets/building-2.svg'
 import handHeart from '../assets/hand-heart.svg'
 import { useAuth } from '../auth/useAuth.js'
-import { AppHeader, CommunityLabel } from '../components/AppHeader.jsx'
+import { AppHeader } from '../components/AppHeader.jsx'
 import { PrimaryButton, TextField } from '../components/Fields.jsx'
 import { PhoneShell } from '../components/PhoneShell.jsx'
 import { homePath, signInPath, signUpPath } from '../lib/accounts.js'
@@ -28,8 +28,8 @@ function RoleCard({ selected, icon, label, description, onSelect }) {
           {selected ? <span className="size-5 rounded-full bg-[#1F2937]" /> : null}
         </span>
       </span>
-      <span className="text-sm font-semibold text-[#1F2937]">{label}</span>
-      <span className="text-xs leading-[17px] text-[#6B7280]">{description}</span>
+      <span className="text-base font-semibold text-[#1F2937]">{label}</span>
+      <span className="text-sm leading-5 text-[#6B7280]">{description}</span>
     </button>
   )
 }
@@ -80,16 +80,16 @@ export function SignUpScreen({ role }) {
   }
 
   return (
-    <PhoneShell header={<AppHeader trailing={<CommunityLabel />} />}>
+    <PhoneShell header={<AppHeader />}>
       <form onSubmit={onSubmit} className="flex flex-col gap-6 px-6 py-6">
         <div className="flex flex-col gap-2">
-          <h1 className="font-[family-name:var(--font-display)] text-[32px] leading-[38px] font-bold text-[#1F2937]">
+          <h1 className="font-[family-name:var(--font-display)] text-[36px] leading-[42px] font-bold text-[#1F2937]">
             Sign up for
             <br />
             something good.
           </h1>
-          <p className="text-sm leading-[21px] text-[#6B7280]">Join your neighbours. Make a difference.</p>
-          <p className="text-sm text-[#6B7280]">
+          <p className="text-base leading-[22px] text-[#6B7280]">Join your neighbours. Make a difference.</p>
+          <p className="text-base leading-[22px] text-[#6B7280]">
             Already have an account?{' '}
             <button
               type="button"
@@ -101,7 +101,7 @@ export function SignUpScreen({ role }) {
           </p>
         </div>
         <div className="flex flex-col gap-3">
-          <h2 className="text-base font-semibold leading-[22px] text-[#1F2937]">Choose your role</h2>
+          <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">Choose your role</h2>
           <div className="flex gap-3">
             <RoleCard
               selected={role === 'volunteer'}
@@ -176,11 +176,11 @@ export function SignUpScreen({ role }) {
             required
           />
         </div>
-        {error ? <p className="text-sm text-[#B91C1C]">{error}</p> : null}
+        {error ? <p className="text-base leading-[22px] text-[#B91C1C]">{error}</p> : null}
         <PrimaryButton type="submit" disabled={pending}>
           Create account
         </PrimaryButton>
-        <p className="text-center text-xs leading-[18px] text-[#6B7280]">
+        <p className="text-center text-sm leading-5 text-[#6B7280]">
           By joining, you agree to our Terms of service
           <br />
           and Privacy policy.

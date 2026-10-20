@@ -12,8 +12,8 @@ export function ShiftCard({ day, month, cause, title, children }) {
     <article className="flex items-center gap-3.5 rounded-xl bg-white p-3.5 shadow-sm">
       <DateBadge day={day} month={month} />
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold text-[#9A5B3C]">{cause}</p>
-        <h3 className="text-base leading-[21px] font-semibold text-[#1F2937]">{title}</h3>
+        <p className="text-sm font-semibold text-[#9A5B3C]">{cause}</p>
+        <h3 className="text-lg leading-[22px] font-semibold text-[#1F2937]">{title}</h3>
         {children}
       </div>
     </article>
@@ -23,8 +23,8 @@ export function ShiftCard({ day, month, cause, title, children }) {
 export function ShiftCount({ count }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <h2 className="text-base leading-[22px] font-semibold text-[#1F2937]">Assigned shifts</h2>
-      <p className="text-xs text-[#6B7280]">{count} assigned</p>
+      <h2 className="text-lg leading-[22px] font-semibold text-[#1F2937]">Assigned shifts</h2>
+      <p className="text-sm text-[#6B7280]">{count} assigned</p>
     </div>
   )
 }
