@@ -54,6 +54,10 @@ export function homePath(role) {
   return role === 'coordinator' ? '/organisation' : '/volunteer/profile'
 }
 
+export function timetablePath(role) {
+  return role === 'coordinator' ? '/organisation/timetable' : '/volunteer/timetable'
+}
+
 export function signInPath(role) {
   return role === 'coordinator' ? '/coordinator/sign-in' : '/volunteer/sign-in'
 }

@@ -4,9 +4,11 @@ import { GuestOnly, RequireRole } from './auth/RequireRole.jsx'
 import { AccountSettings } from './screens/AccountSettings.jsx'
 import { CoordinatorSignIn } from './screens/CoordinatorSignIn.jsx'
 import { CoordinatorSignUp } from './screens/CoordinatorSignUp.jsx'
+import { CoordinatorTimetable } from './screens/CoordinatorTimetable.jsx'
 import { OrganisationHome } from './screens/OrganisationHome.jsx'
 import { RootRedirect } from './screens/RootRedirect.jsx'
 import { VolunteerProfile } from './screens/VolunteerProfile.jsx'
+import { VolunteerTimetable } from './screens/VolunteerTimetable.jsx'
 import { VolunteerSignIn } from './screens/VolunteerSignIn.jsx'
 import { VolunteerSignUp } from './screens/VolunteerSignUp.jsx'
 
@@ -55,6 +57,14 @@ export function AppRoutes() {
         }
       />
       <Route
+        path="/volunteer/timetable"
+        element={
+          <RequireRole role="volunteer">
+            <VolunteerTimetable />
+          </RequireRole>
+        }
+      />
+      <Route
         path="/volunteer/account-settings"
         element={
           <RequireRole role="volunteer">
@@ -67,6 +77,14 @@ export function AppRoutes() {
         element={
           <RequireRole role="coordinator">
             <OrganisationHome />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/organisation/timetable"
+        element={
+          <RequireRole role="coordinator">
+            <CoordinatorTimetable />
           </RequireRole>
         }
       />
