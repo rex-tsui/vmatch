@@ -54,14 +54,26 @@ afterEach(() => {
 })
 
 describe('page title in the header', () => {
-  it('shows the page title beside the icon after the title scrolls past', () => {
+  it('fades the page title in beside the icon and fades it out', () => {
     const observer = installObservers()
     renderTitle('My profile')
     expect(screen.getByRole('heading', { name: 'My profile' })).toBeInTheDocument()
     expect(document.querySelector('[data-header-title]')).toBeNull()
     observer.passTitle()
-    expect(document.querySelector('[data-header-title]')).toHaveTextContent('My profile')
+    const title = document.querySelector('[data-header-title]')
+    expect(title).toHaveTextContent('My profile')
+    expect(title).toHaveClass('opacity-100', 'starting:opacity-0')
     observer.showTitle()
+    const leaving = document.querySelector('[data-header-title]')
+    expect(leaving).toHaveTextContent('My profile')
+    expect(leaving).toHaveClass('opacity-0')
+    act(() => {
+      leaving.dispatchEvent(new Event('transitionend', { bubbles: true }))
+    })
+    expect(document.querySelector('[data-header-title]')).toHaveTextContent('My profile')
+    act(() => {
+      leaving.dispatchEvent(new TransitionEvent('transitionend', { propertyName: 'opacity', bubbles: true }))
+    })
     expect(document.querySelector('[data-header-title]')).toBeNull()
   })
 

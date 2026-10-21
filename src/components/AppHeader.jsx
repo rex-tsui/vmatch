@@ -1,6 +1,33 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import heartHandshake from '../assets/heart-handshake.svg'
 import { usePageTitle } from './usePageTitle.js'
+
+function HeaderTitle({ title, visible }) {
+  const [held, setHeld] = useState({ title: '', visible: false })
+
+  if (visible && title && (!held.visible || held.title !== title)) {
+    setHeld({ title, visible: true })
+  } else if (!visible && held.visible) {
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    setHeld({ title: reduceMotion ? '' : held.title, visible: false })
+  }
+
+  if (!held.title) return null
+
+  return (
+    <span
+      data-header-title=""
+      aria-hidden="true"
+      className={`min-w-0 truncate text-[20px] leading-6 font-bold text-[#1F2937] transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] starting:opacity-0 motion-reduce:transition-none ${held.visible ? 'opacity-100' : 'opacity-0'}`}
+      onTransitionEnd={(event) => {
+        if (event.target !== event.currentTarget || event.propertyName !== 'opacity' || held.visible) return
+        setHeld({ title: '', visible: false })
+      }}
+    >
+      {held.title}
+    </span>
+  )
+}
 
 export function AppHeader({ trailing, showBrand = false }) {
   const pageTitle = usePageTitle()
@@ -27,11 +54,7 @@ export function AppHeader({ trailing, showBrand = false }) {
             <img src={heartHandshake} alt="" width="20" height="20" />
           </span>
           {showBrand ? <span className="text-[20px] font-bold text-[#1F2937]">Vmatch</span> : null}
-          {pinnedTitle ? (
-            <span data-header-title="" aria-hidden="true" className="min-w-0 truncate text-[20px] leading-6 font-bold text-[#1F2937]">
-              {pinnedTitle}
-            </span>
-          ) : null}
+          <HeaderTitle title={pinnedTitle} visible={Boolean(pinnedTitle)} />
         </div>
         {trailing ? <div className="shrink-0">{trailing}</div> : null}
       </div>
