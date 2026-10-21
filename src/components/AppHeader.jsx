@@ -2,14 +2,20 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import heartHandshake from '../assets/heart-handshake.svg'
 import { usePageTitle } from './usePageTitle.js'
 
+const headerFadeClass =
+  'transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
+
+function prefersReducedMotion() {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+}
+
 function HeaderTitle({ title, visible }) {
   const [held, setHeld] = useState({ title: '', visible: false })
 
   if (visible && title && (!held.visible || held.title !== title)) {
     setHeld({ title, visible: true })
   } else if (!visible && held.visible) {
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    setHeld({ title: reduceMotion ? '' : held.title, visible: false })
+    setHeld({ title: prefersReducedMotion() ? '' : held.title, visible: false })
   }
 
   if (!held.title) return null
@@ -18,13 +24,39 @@ function HeaderTitle({ title, visible }) {
     <span
       data-header-title=""
       aria-hidden="true"
-      className={`min-w-0 truncate text-[20px] leading-6 font-bold text-[#1F2937] transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] starting:opacity-0 motion-reduce:transition-none ${held.visible ? 'opacity-100' : 'opacity-0'}`}
+      className={`header-fade min-w-0 truncate text-[20px] leading-6 font-bold text-[#1F2937] starting:opacity-0 ${headerFadeClass} ${held.visible ? 'opacity-100' : 'opacity-0'}`}
       onTransitionEnd={(event) => {
         if (event.target !== event.currentTarget || event.propertyName !== 'opacity' || held.visible) return
         setHeld({ title: '', visible: false })
       }}
     >
       {held.title}
+    </span>
+  )
+}
+
+function FadingEnd({ shown, children }) {
+  const [held, setHeld] = useState({ shown, present: shown, arrive: false })
+
+  if (shown && !held.shown) {
+    setHeld({ shown: true, present: true, arrive: true })
+  } else if (!shown && held.shown) {
+    setHeld({ shown: false, present: !prefersReducedMotion(), arrive: false })
+  }
+
+  if (!children || !held.present) return null
+
+  return (
+    <span
+      data-header-role=""
+      className={`shrink-0 ${headerFadeClass} ${held.shown ? 'opacity-100' : 'opacity-0'} ${held.arrive ? 'starting:opacity-0' : ''}`}
+      aria-hidden={held.shown ? undefined : true}
+      onTransitionEnd={(event) => {
+        if (event.target !== event.currentTarget || event.propertyName !== 'opacity' || held.shown) return
+        setHeld({ shown: false, present: false, arrive: false })
+      }}
+    >
+      {children}
     </span>
   )
 }
@@ -56,7 +88,7 @@ export function AppHeader({ trailing, showBrand = false }) {
           {showBrand ? <span className="text-[20px] font-bold text-[#1F2937]">Vmatch</span> : null}
           <HeaderTitle title={pinnedTitle} visible={Boolean(pinnedTitle)} />
         </div>
-        {trailing ? <div className="shrink-0">{trailing}</div> : null}
+        <FadingEnd shown={!pinnedTitle}>{trailing}</FadingEnd>
       </div>
     </header>
   )
