@@ -18,6 +18,6 @@ This repository is the `vmatch/` folder in the design plan. Keep the app here.
 
 ## Done
 
-A sprint story is finished when the screen matches its Figma wireframe, the correct role can complete it, and the other role cannot open that screen.
+A sprint story is finished when the screen matches its Figma wireframe, the correct role can complete it, and the other role cannot open that screen. From Sprint 1, that build also installs on a phone and opens the sprint’s screens from the home screen.
 
 If a Figma frame cannot be opened, stop and ask for that frame.

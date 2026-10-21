@@ -33,14 +33,14 @@ The application is one JavaScript website in the `vmatch/` folder. The team does
 | Access | Row Level Security. A volunteer can read and update their own rows. A coordinator can read activities, applications, and attendance for their organisation. |
 | Dates | date-fns |
 | Hosting | Cloudflare Pages or Netlify, and one Supabase project |
-| Install on a phone | vite-plugin-pwa, after Sprint 4 can be shown |
+| Install on a phone | vite-plugin-pwa from Sprint 1. The installed app opens the same screens. Later sprints replace the cached shell when a new build is published. |
 
 Colours:
 
 - Buttons, links, the logo, the role badge, and the active tab: `#0F766E`
 - Cause label, cause tag, and the photo caption: `#9A5B3C`, with tint `#F8F1EB`
 
-The screens are in English only. Where the Supabase keys are not yet available, a sprint may be shown with sample data. The target store remains Supabase.
+The screens are in English only. Where the Supabase keys are not yet available, a sprint may be shown with sample data. The target store remains Supabase. Sprint 1 installs the website with those sample accounts. The service worker caches the app shell. It does not replace Supabase as the store.
 
 Add records only when that sprint needs them.
 
@@ -56,27 +56,27 @@ Add records only when that sprint needs them.
 
 Each sprint lasts one week. Each sprint adds the smallest piece that a person can use. Build only the screens on the high-fidelity Figma page.
 
-A sprint story is finished when the screen matches the Figma wireframe, the correct role can complete it, and the other role cannot open that screen.
+A sprint story is finished when the screen matches the Figma wireframe, the correct role can complete it, and the other role cannot open that screen. From Sprint 1, that build also installs on a phone and opens the sprint’s screens from the home screen.
 
-**Sprint 1 — Sign-in and sign-up.**  
-Screens: Volunteer sign-in, Volunteer sign-up, Volunteer profile, Coordinator sign-in, Coordinator sign-up, Organization.  
-Goal: both roles can create an account, sign in, and see their home screen.  
-Demo: sign up as a volunteer and land on Volunteer profile. Sign up as a coordinator and land on Organization. Sign in again and reach the same screen.
+**Sprint 1 — Sign-in, sign-up, and install.**
+Screens: Volunteer sign-in, Volunteer sign-up, Volunteer profile, Coordinator sign-in, Coordinator sign-up, Organization.
+Goal: both roles can create an account, sign in, and see their home screen. The build installs on a phone and opens those homes. Until the Supabase keys exist, those accounts are sample data. The same screens use Supabase once the keys exist.
+Demo: sign up as a volunteer and land on Volunteer profile. Sign up as a coordinator and land on Organization. Sign in again and reach the same screen. Add the site to the phone home screen and open each home from there.
 
 **Sprint 2 — update your page.**
 Screens: Volunteer edit profile, Volunteer account settings, Edit organization, Coordinator account settings.
-Goal: each role can change their own page.
-Demo: change the basic information, and change the photo or logo.
+Goal: each role can change their own page. These screens open in the installed app.
+Demo: change the basic information, and change the photo or logo. Open the updated page from the phone home screen.
 
 **Sprint 3 — publish one activity.**
 Screens: My activities, Create an activity, Activity detail.
-Goal: a coordinator can add one activity and see who has registered.
-Demo: open My activities, add an activity, and open Activity detail to see the registered volunteers.
+Goal: a coordinator can add one activity and see who has registered. My activities opens in the installed app.
+Demo: from the home screen, open My activities, add an activity, and open Activity detail to see the registered volunteers.
 
 **Sprint 4 — the volunteer’s list.**
 Screens: Volunteer open activities.
-Goal: a volunteer can look through the activities that are open.
-Demo: sign in as a volunteer and open the list. The activity from Sprint 3 is on it.
+Goal: a volunteer can look through the activities that are open, in the installed app.
+Demo: from the home screen, sign in as a volunteer and open the list. The activity from Sprint 3 is on it.
 
 On every signed-in screen, a volunteer sees Profile, Activities, and Timetable. A coordinator sees Organization, Activities, and Timetable. The active icon and its label use the button colour. Timetable is the label drawn in Figma. These sprints do not add a page for it.
 
