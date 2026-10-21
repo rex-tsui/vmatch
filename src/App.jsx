@@ -4,11 +4,13 @@ import { AuthProvider } from './auth/AuthContext.jsx'
 import { GuestOnly, RequireRole } from './auth/RequireRole.jsx'
 import { CoordinatorShell, VolunteerShell } from './components/RoleShell.jsx'
 import { AccountSettings } from './screens/AccountSettings.jsx'
+import { CoordinatorActivities } from './screens/CoordinatorActivities.jsx'
 import { CoordinatorSignIn } from './screens/CoordinatorSignIn.jsx'
 import { CoordinatorSignUp } from './screens/CoordinatorSignUp.jsx'
 import { CoordinatorTimetable } from './screens/CoordinatorTimetable.jsx'
 import { OrganisationHome } from './screens/OrganisationHome.jsx'
 import { RootRedirect } from './screens/RootRedirect.jsx'
+import { VolunteerActivities } from './screens/VolunteerActivities.jsx'
 import { VolunteerProfile } from './screens/VolunteerProfile.jsx'
 import { VolunteerTimetable } from './screens/VolunteerTimetable.jsx'
 import { VolunteerSignIn } from './screens/VolunteerSignIn.jsx'
@@ -67,6 +69,7 @@ export function AppRoutes() {
           </RequireRole>
         }
       >
+        <Route path="/volunteer/activities" element={<VolunteerActivities />} />
         <Route path="/volunteer/profile" element={<VolunteerProfile />} />
         <Route path="/volunteer/timetable" element={<VolunteerTimetable />} />
       </Route>
@@ -86,6 +89,7 @@ export function AppRoutes() {
         }
       >
         <Route path="/organisation" element={<OrganisationHome />} />
+        <Route path="/organisation/activities" element={<CoordinatorActivities />} />
         <Route path="/organisation/timetable" element={<CoordinatorTimetable />} />
       </Route>
       <Route

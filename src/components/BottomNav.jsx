@@ -3,26 +3,29 @@ import activitiesIcon from '../assets/activities.svg'
 import organisationIcon from '../assets/organisation.svg'
 import profileIcon from '../assets/profile.svg'
 import timetableIcon from '../assets/timetable.svg'
-import { homePath, timetablePath } from '../lib/accounts.js'
+import { activitiesPath, homePath, timetablePath } from '../lib/accounts.js'
 
 const volunteerTabs = [
-  { id: 'activities', label: 'Activities', icon: activitiesIcon },
+  { id: 'activities', label: 'Activities', icon: activitiesIcon, to: activitiesPath('volunteer') },
   { id: 'timetable', label: 'Timetable', icon: timetableIcon, to: timetablePath('volunteer') },
   { id: 'profile', label: 'Profile', icon: profileIcon, to: homePath('volunteer') },
 ]
 
 const coordinatorTabs = [
-  { id: 'activities', label: 'Activities', icon: activitiesIcon },
+  { id: 'activities', label: 'Activities', icon: activitiesIcon, to: activitiesPath('coordinator') },
   { id: 'timetable', label: 'Timetable', icon: timetableIcon, to: timetablePath('coordinator') },
   { id: 'organisation', label: 'Organization', icon: organisationIcon, to: homePath('coordinator') },
 ]
 
 function tabIsCurrent(tab, role, pathname) {
+  if (tab.id === 'activities') {
+    return pathname === activitiesPath(role)
+  }
   if (tab.id === 'timetable') {
     return pathname === timetablePath(role)
   }
   if (tab.id === 'profile' || tab.id === 'organisation') {
-    return pathname !== timetablePath(role)
+    return pathname === homePath(role)
   }
   return false
 }
@@ -64,13 +67,6 @@ export function BottomNav({ role }) {
               <span className="sr-only">{tab.label}</span>
             </>
           )
-          if (!tab.to) {
-            return (
-              <div key={tab.id} className={className}>
-                {content}
-              </div>
-            )
-          }
           return (
             <Link key={tab.id} to={tab.to} aria-current={active ? 'page' : undefined} className={className}>
               {content}
