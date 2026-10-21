@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { useLayoutEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import { GuestOnly, RequireRole } from './auth/RequireRole.jsx'
 import { CoordinatorShell, VolunteerShell } from './components/RoleShell.jsx'
@@ -13,9 +14,19 @@ import { VolunteerTimetable } from './screens/VolunteerTimetable.jsx'
 import { VolunteerSignIn } from './screens/VolunteerSignIn.jsx'
 import { VolunteerSignUp } from './screens/VolunteerSignUp.jsx'
 
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
 export function AppRoutes() {
   return (
-    <Routes>
+    <>
+      <ScrollToTop />
+      <Routes>
       <Route path="/" element={<RootRedirect />} />
       <Route
         path="/volunteer/sign-in"
@@ -87,6 +98,7 @@ export function AppRoutes() {
       />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }
 

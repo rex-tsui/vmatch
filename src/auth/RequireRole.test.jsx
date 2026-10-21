@@ -42,12 +42,20 @@ describe('role guard', () => {
   it('sends a signed-out person to volunteer sign-in', async () => {
     renderAt('/volunteer/profile')
     expect(await screen.findByRole('heading', { name: /A little time/i })).toBeInTheDocument()
+    expect(screen.getByText('Vmatch')).toBeInTheDocument()
+  })
+
+  it('shows the brand name on sign-up', async () => {
+    renderAt('/volunteer/sign-up')
+    expect(await screen.findByRole('heading', { name: /Sign up for/i })).toBeInTheDocument()
+    expect(screen.getByText('Vmatch')).toBeInTheDocument()
   })
 
   it('keeps a volunteer on My profile', async () => {
     renderAt('/volunteer/profile', 'volunteer-maya')
     expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument()
     expect(screen.getByText('Maya Chan')).toBeInTheDocument()
+    expect(screen.queryByText('Vmatch')).not.toBeInTheDocument()
   })
 
   it('sends a volunteer away from Organization', async () => {

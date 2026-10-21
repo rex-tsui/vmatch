@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
 import { AuthProvider } from '../auth/AuthContext.jsx'
 import { createLocalAccounts } from '../lib/accounts.js'
@@ -56,10 +56,14 @@ describe('timetable screens', () => {
   it('opens the volunteer timetable from My profile', async () => {
     renderAt('/volunteer/profile', 'volunteer-maya')
     expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument()
+    expect(screen.queryByText('Vmatch')).not.toBeInTheDocument()
     expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '2' })
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     fireEvent.click(screen.getByRole('link', { name: 'Timetable' }))
     expect(await screen.findByText('See the shifts assigned to you.')).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/volunteer/timetable')
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    scrollTo.mockRestore()
     expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '1' })
     fireEvent.click(screen.getByRole('link', { name: 'Profile' }))
     expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument()
