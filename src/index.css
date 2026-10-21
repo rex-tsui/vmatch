@@ -26,3 +26,24 @@ body {
 #root {
   min-height: 100dvh;
 }
+
+@property --nav-index {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.nav-tabs {
+  transition: --nav-index 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-indicator {
+  width: calc(100% / 3);
+  transform: translateX(calc(var(--nav-index) * 100%));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-tabs {
+    transition: none;
+  }
+}

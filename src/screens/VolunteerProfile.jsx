@@ -2,10 +2,8 @@ import { Link } from 'react-router-dom'
 import calendarDays from '../assets/calendar-days.svg'
 import chevronRight from '../assets/chevron-right.svg'
 import profilePhoto from '../assets/profile-photo.png'
-import { AppHeader, RoleTag } from '../components/AppHeader.jsx'
-import { BottomNav } from '../components/BottomNav.jsx'
 import { PrimaryButton } from '../components/Fields.jsx'
-import { PhoneShell } from '../components/PhoneShell.jsx'
+import { PageTitle } from '../components/PageTitle.jsx'
 import { profileDetails } from '../lib/accounts.js'
 import { useAuth } from '../auth/useAuth.js'
 
@@ -22,12 +20,9 @@ export function VolunteerProfile() {
   const { session } = useAuth()
 
   return (
-    <PhoneShell
-      header={<AppHeader trailing={<RoleTag>Volunteer</RoleTag>} />}
-      footer={<BottomNav role="volunteer" />}
-    >
+    <>
       <div className="bg-white px-6 pt-2 pb-6">
-        <h1 className="text-[32px] leading-[38px] font-bold text-[#1F2937]">My profile</h1>
+        <PageTitle>My profile</PageTitle>
       </div>
       <div className="flex flex-col gap-5 px-6 py-6">
         <div className="flex min-w-0 items-center gap-4">
@@ -76,6 +71,6 @@ export function VolunteerProfile() {
           <img src={chevronRight} alt="" width="16" height="16" />
         </Link>
       </div>
-    </PhoneShell>
+    </>
   )
 }

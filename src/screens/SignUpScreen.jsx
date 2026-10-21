@@ -80,7 +80,7 @@ export function SignUpScreen({ role }) {
   }
 
   return (
-    <PhoneShell header={<AppHeader />}>
+    <PhoneShell header={<AppHeader showBrand />}>
       <form onSubmit={onSubmit} className="flex flex-col gap-6 px-6 py-6">
         <div className="flex flex-col gap-2">
           <h1 className="font-[family-name:var(--font-display)] text-[36px] leading-[42px] font-bold text-[#1F2937]">

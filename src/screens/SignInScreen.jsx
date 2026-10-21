@@ -30,7 +30,7 @@ export function SignInScreen({ role }) {
   }
 
   return (
-    <PhoneShell header={<AppHeader />}>
+    <PhoneShell header={<AppHeader showBrand />}>
       <form onSubmit={onSubmit} className="flex flex-col gap-6 px-6 py-6">
         <div className="h-[210px] w-full overflow-hidden rounded-2xl">
           <img

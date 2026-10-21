@@ -1,6 +1,8 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { useLayoutEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import { GuestOnly, RequireRole } from './auth/RequireRole.jsx'
+import { CoordinatorShell, VolunteerShell } from './components/RoleShell.jsx'
 import { AccountSettings } from './screens/AccountSettings.jsx'
 import { CoordinatorSignIn } from './screens/CoordinatorSignIn.jsx'
 import { CoordinatorSignUp } from './screens/CoordinatorSignUp.jsx'
@@ -12,9 +14,19 @@ import { VolunteerTimetable } from './screens/VolunteerTimetable.jsx'
 import { VolunteerSignIn } from './screens/VolunteerSignIn.jsx'
 import { VolunteerSignUp } from './screens/VolunteerSignUp.jsx'
 
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
 export function AppRoutes() {
   return (
-    <Routes>
+    <>
+      <ScrollToTop />
+      <Routes>
       <Route path="/" element={<RootRedirect />} />
       <Route
         path="/volunteer/sign-in"
@@ -49,21 +61,15 @@ export function AppRoutes() {
         }
       />
       <Route
-        path="/volunteer/profile"
         element={
           <RequireRole role="volunteer">
-            <VolunteerProfile />
+            <VolunteerShell />
           </RequireRole>
         }
-      />
-      <Route
-        path="/volunteer/timetable"
-        element={
-          <RequireRole role="volunteer">
-            <VolunteerTimetable />
-          </RequireRole>
-        }
-      />
+      >
+        <Route path="/volunteer/profile" element={<VolunteerProfile />} />
+        <Route path="/volunteer/timetable" element={<VolunteerTimetable />} />
+      </Route>
       <Route
         path="/volunteer/account-settings"
         element={
@@ -73,21 +79,15 @@ export function AppRoutes() {
         }
       />
       <Route
-        path="/organisation"
         element={
           <RequireRole role="coordinator">
-            <OrganisationHome />
+            <CoordinatorShell />
           </RequireRole>
         }
-      />
-      <Route
-        path="/organisation/timetable"
-        element={
-          <RequireRole role="coordinator">
-            <CoordinatorTimetable />
-          </RequireRole>
-        }
-      />
+      >
+        <Route path="/organisation" element={<OrganisationHome />} />
+        <Route path="/organisation/timetable" element={<CoordinatorTimetable />} />
+      </Route>
       <Route
         path="/organisation/account-settings"
         element={
@@ -98,6 +98,7 @@ export function AppRoutes() {
       />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }
 

@@ -31,7 +31,7 @@ function NavIcon({ src, active }) {
   return (
     <span
       aria-hidden="true"
-      className={`inline-block size-5 ${active ? 'bg-[#0F766E]' : 'bg-[#1F2937]'}`}
+      className={`inline-block size-5 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${active ? 'bg-[#0F766E]' : 'bg-[#1F2937]'}`}
       style={{
         maskImage: `url("${src}")`,
         WebkitMaskImage: `url("${src}")`,
@@ -49,16 +49,17 @@ function NavIcon({ src, active }) {
 export function BottomNav({ role }) {
   const { pathname } = useLocation()
   const tabs = role === 'coordinator' ? coordinatorTabs : volunteerTabs
+  const activeIndex = tabs.findIndex((tab) => tabIsCurrent(tab, role, pathname))
 
   return (
     <nav aria-label="Primary" className="border-t border-[#E5E7EB] bg-white pb-[env(safe-area-inset-bottom)]">
-      <div className="flex h-14">
+      <div className="nav-tabs relative flex h-14" style={{ '--nav-index': Math.max(activeIndex, 0) }}>
+        <span aria-hidden="true" className="nav-indicator pointer-events-none absolute top-0 left-0 h-0.5 bg-[#0F766E]" />
         {tabs.map((tab) => {
           const active = tabIsCurrent(tab, role, pathname)
           const className = 'relative flex min-w-0 flex-1 items-center justify-center'
           const content = (
             <>
-              {active ? <span className="absolute inset-x-0 top-0 h-0.5 bg-[#0F766E]" /> : null}
               <NavIcon src={tab.icon} active={active} />
               <span className="sr-only">{tab.label}</span>
             </>
