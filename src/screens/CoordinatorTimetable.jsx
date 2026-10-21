@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/PageTitle.jsx'
 import { ShiftCard, ShiftCount } from '../components/ShiftCard.jsx'
 import { coordinatorShifts, coordinatorWeek } from '../lib/timetable.js'
 
@@ -34,7 +35,7 @@ export function CoordinatorTimetable() {
   return (
     <>
       <div className="bg-white px-6 pt-2 pb-6">
-        <h1 className="text-[32px] leading-[38px] font-bold text-[#1F2937]">Timetable</h1>
+        <PageTitle>Timetable</PageTitle>
       </div>
       <div className="flex flex-col gap-4 px-6 py-6">
         <WeekCalendar />

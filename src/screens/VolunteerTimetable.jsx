@@ -1,5 +1,6 @@
 import chevronLeft from '../assets/chevron-left.svg'
 import chevronRight from '../assets/chevron-right.svg'
+import { PageTitle } from '../components/PageTitle.jsx'
 import { ShiftCard, ShiftCount } from '../components/ShiftCard.jsx'
 import {
   may2025Weeks,
@@ -64,7 +65,7 @@ export function VolunteerTimetable() {
   return (
     <>
       <div className="bg-white px-6 pt-2 pb-6">
-        <h1 className="text-[32px] leading-[38px] font-bold text-[#1F2937]">Timetable</h1>
+        <PageTitle>Timetable</PageTitle>
       </div>
       <div className="flex flex-col gap-4 px-6 py-6">
         <p className="text-base leading-[22px] text-[#6B7280]">See the shifts assigned to you.</p>
