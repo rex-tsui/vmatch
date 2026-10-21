@@ -32,11 +32,12 @@ export function PageTitle({ children }) {
   useEffect(() => {
     const node = ref.current
     if (!node || !setPinned || typeof IntersectionObserver === 'undefined') return undefined
+    const root = node.closest('main')
     const observer = new IntersectionObserver(
       ([entry]) => {
         setPinned(!entry.isIntersecting)
       },
-      { root: null, threshold: 0, rootMargin: `-${headerHeight}px 0px 0px 0px` },
+      { root, threshold: 0, rootMargin: root ? '0px' : `-${headerHeight}px 0px 0px 0px` },
     )
     observer.observe(node)
     return () => observer.disconnect()

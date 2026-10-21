@@ -50,6 +50,7 @@ describe('timetable screens', () => {
     expect(screen.getByRole('region', { name: 'May 2025' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Timetable' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveAttribute('aria-current')
+    expect(document.querySelector('main')).toHaveClass('overflow-y-auto', 'overscroll-none')
     expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '1' })
   })
 
