@@ -50,16 +50,20 @@ describe('timetable screens', () => {
     expect(screen.getByRole('region', { name: 'May 2025' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Timetable' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveAttribute('aria-current')
+    expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '1' })
   })
 
   it('opens the volunteer timetable from My profile', async () => {
     renderAt('/volunteer/profile', 'volunteer-maya')
     expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument()
+    expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '2' })
     fireEvent.click(screen.getByRole('link', { name: 'Timetable' }))
     expect(await screen.findByText('See the shifts assigned to you.')).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/volunteer/timetable')
+    expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '1' })
     fireEvent.click(screen.getByRole('link', { name: 'Profile' }))
     expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument()
+    expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '2' })
   })
 
   it('sends a coordinator away from the volunteer timetable', async () => {
@@ -84,11 +88,14 @@ describe('timetable screens', () => {
   it('opens the coordinator timetable from Organization', async () => {
     renderAt('/organisation', 'coordinator-neighbourhood')
     expect(await screen.findByRole('heading', { name: 'Organization' })).toBeInTheDocument()
+    expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '2' })
     fireEvent.click(screen.getByRole('link', { name: 'Timetable' }))
     expect(await screen.findByText('Park clean-up afternoon')).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/organisation/timetable')
+    expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '1' })
     fireEvent.click(screen.getByRole('link', { name: 'Organization' }))
     expect(await screen.findByText('Neighbourhood Collective')).toBeInTheDocument()
+    expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '2' })
   })
 
   it('sends a volunteer away from the coordinator timetable', async () => {

@@ -1,6 +1,3 @@
-import { AppHeader, RoleTag } from '../components/AppHeader.jsx'
-import { BottomNav } from '../components/BottomNav.jsx'
-import { PhoneShell } from '../components/PhoneShell.jsx'
 import { ShiftCard, ShiftCount } from '../components/ShiftCard.jsx'
 import { coordinatorShifts, coordinatorWeek } from '../lib/timetable.js'
 
@@ -35,10 +32,7 @@ function WeekCalendar() {
 
 export function CoordinatorTimetable() {
   return (
-    <PhoneShell
-      header={<AppHeader trailing={<RoleTag>Coordinator</RoleTag>} />}
-      footer={<BottomNav role="coordinator" />}
-    >
+    <>
       <div className="bg-white px-6 pt-2 pb-6">
         <h1 className="text-[32px] leading-[38px] font-bold text-[#1F2937]">Timetable</h1>
       </div>
@@ -55,6 +49,6 @@ export function CoordinatorTimetable() {
           </ShiftCard>
         ))}
       </div>
-    </PhoneShell>
+    </>
   )
 }

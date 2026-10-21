@@ -2,10 +2,7 @@ import { Link } from 'react-router-dom'
 import chevronRight from '../assets/chevron-right.svg'
 import organisationLogo from '../assets/organisation-logo.png'
 import { useAuth } from '../auth/useAuth.js'
-import { AppHeader, RoleTag } from '../components/AppHeader.jsx'
-import { BottomNav } from '../components/BottomNav.jsx'
 import { PrimaryButton } from '../components/Fields.jsx'
-import { PhoneShell } from '../components/PhoneShell.jsx'
 import { organisationDetails } from '../lib/accounts.js'
 
 function Detail({ title, children }) {
@@ -21,10 +18,7 @@ export function OrganisationHome() {
   const { session } = useAuth()
 
   return (
-    <PhoneShell
-      header={<AppHeader trailing={<RoleTag>Coordinator</RoleTag>} />}
-      footer={<BottomNav role="coordinator" />}
-    >
+    <>
       <div className="bg-white px-6 pt-2 pb-6">
         <h1 className="text-[32px] leading-[38px] font-bold text-[#1F2937]">Organization</h1>
       </div>
@@ -68,6 +62,6 @@ export function OrganisationHome() {
           <img src={chevronRight} alt="" width="16" height="16" />
         </Link>
       </div>
-    </PhoneShell>
+    </>
   )
 }

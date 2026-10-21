@@ -1,8 +1,5 @@
 import chevronLeft from '../assets/chevron-left.svg'
 import chevronRight from '../assets/chevron-right.svg'
-import { AppHeader, RoleTag } from '../components/AppHeader.jsx'
-import { BottomNav } from '../components/BottomNav.jsx'
-import { PhoneShell } from '../components/PhoneShell.jsx'
 import { ShiftCard, ShiftCount } from '../components/ShiftCard.jsx'
 import {
   may2025Weeks,
@@ -65,10 +62,7 @@ function MonthCalendar() {
 
 export function VolunteerTimetable() {
   return (
-    <PhoneShell
-      header={<AppHeader trailing={<RoleTag>Volunteer</RoleTag>} />}
-      footer={<BottomNav role="volunteer" />}
-    >
+    <>
       <div className="bg-white px-6 pt-2 pb-6">
         <h1 className="text-[32px] leading-[38px] font-bold text-[#1F2937]">Timetable</h1>
       </div>
@@ -84,6 +78,6 @@ export function VolunteerTimetable() {
         ))}
         <MonthCalendar />
       </div>
-    </PhoneShell>
+    </>
   )
 }
