@@ -32,5 +32,10 @@
     "vite": "^7.1.12",
     "vitest": "^3.2.4",
     "wrangler": "^4.151.3"
+  },
+  "optionalDependencies": {
+    "@rollup/rollup-linux-x64-gnu": "^4.64.10",
+    "@tailwindcss/oxide-linux-x64-gnu": "^4.3.3",
+    "lightningcss-linux-x64-gnu": "^1.32.0"
   }
 }
