@@ -1,6 +1,4 @@
-import { Link } from 'react-router-dom'
 import calendarDays from '../assets/calendar-days.svg'
-import chevronRight from '../assets/chevron-right.svg'
 import profilePhoto from '../assets/profile-photo.png'
 import { PrimaryButton } from '../components/Fields.jsx'
 import { PageTitle } from '../components/PageTitle.jsx'
@@ -22,7 +20,7 @@ export function VolunteerProfile() {
   return (
     <>
       <div className="bg-white px-6 pt-2 pb-6">
-        <PageTitle>My profile</PageTitle>
+        <PageTitle settingsHref="/volunteer/account-settings">My profile</PageTitle>
       </div>
       <div className="flex flex-col gap-5 px-6 py-6">
         <div className="flex min-w-0 items-center gap-4">
@@ -66,10 +64,6 @@ export function VolunteerProfile() {
           <Detail title="Volunteering experience">{profileDetails.experience}</Detail>
         </section>
         <PrimaryButton>Edit profile</PrimaryButton>
-        <Link to="/volunteer/account-settings" className="flex h-12 items-center justify-between py-2">
-          <span className="text-base leading-[22px] font-medium text-[#374151]">Account settings</span>
-          <img src={chevronRight} alt="" width="16" height="16" />
-        </Link>
       </div>
     </>
   )

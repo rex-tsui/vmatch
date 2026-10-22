@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import heartHandshake from '../assets/heart-handshake.svg'
+import { SettingsLink } from './PageTitle.jsx'
 import { usePageTitle } from './usePageTitle.js'
 
 const headerFadeClass =
@@ -35,7 +36,7 @@ function HeaderTitle({ title, visible }) {
   )
 }
 
-function FadingEnd({ shown, children }) {
+function FadingEnd({ shown, marker = 'role', children }) {
   const [held, setHeld] = useState({ shown, present: shown, arrive: false })
 
   if (shown && !held.shown) {
@@ -46,10 +47,12 @@ function FadingEnd({ shown, children }) {
 
   if (!children || !held.present) return null
 
+  const dataAttribute = { [`data-header-${marker}`]: '' }
+
   return (
     <span
-      data-header-role=""
-      className={`shrink-0 ${headerFadeClass} ${held.shown ? 'opacity-100' : 'opacity-0'} ${held.arrive ? 'starting:opacity-0' : ''}`}
+      {...dataAttribute}
+      className={`col-start-1 row-start-1 shrink-0 justify-self-end ${headerFadeClass} ${held.shown ? 'opacity-100' : 'opacity-0'} ${held.arrive ? 'starting:opacity-0' : ''}`}
       aria-hidden={held.shown ? undefined : true}
       onTransitionEnd={(event) => {
         if (event.target !== event.currentTarget || event.propertyName !== 'opacity' || held.shown) return
@@ -66,6 +69,7 @@ export function AppHeader({ trailing, showBrand = false }) {
   const headerRef = useRef(null)
   const setHeaderHeight = pageTitle?.setHeaderHeight
   const pinnedTitle = pageTitle?.pinned ? pageTitle.title : ''
+  const settingsHref = pageTitle?.settingsHref ?? ''
 
   useLayoutEffect(() => {
     const el = headerRef.current
@@ -88,7 +92,14 @@ export function AppHeader({ trailing, showBrand = false }) {
           {showBrand ? <span className="text-[20px] font-bold text-[#1F2937]">Vmatch</span> : null}
           <HeaderTitle title={pinnedTitle} visible={Boolean(pinnedTitle)} />
         </div>
-        <FadingEnd shown={!pinnedTitle}>{trailing}</FadingEnd>
+        <div className="grid shrink-0 justify-items-end">
+          <FadingEnd shown={!pinnedTitle}>{trailing}</FadingEnd>
+          {settingsHref ? (
+            <FadingEnd shown={Boolean(pinnedTitle)} marker="settings">
+              <SettingsLink to={settingsHref} duplicate />
+            </FadingEnd>
+          ) : null}
+        </div>
       </div>
     </header>
   )
@@ -97,6 +108,14 @@ export function AppHeader({ trailing, showBrand = false }) {
 export function RoleTag({ children }) {
   return (
     <span className="rounded-full bg-[#F0FDFA] px-3 py-0.5 text-sm leading-5 text-[#115E59]">
+      {children}
+    </span>
+  )
+}
+
+export function CountBadge({ children }) {
+  return (
+    <span className="rounded-full bg-[#F0FDFA] px-3 py-0.5 text-xs leading-5 text-[#115E59]">
       {children}
     </span>
   )

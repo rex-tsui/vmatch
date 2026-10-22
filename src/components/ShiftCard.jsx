@@ -1,3 +1,5 @@
+import { CountBadge } from './AppHeader.jsx'
+
 export function DateBadge({ day, month }) {
   return (
     <div className="flex size-14 shrink-0 flex-col items-center justify-center rounded-xl bg-[#F8F1EB]">
@@ -7,12 +9,11 @@ export function DateBadge({ day, month }) {
   )
 }
 
-export function ShiftCard({ day, month, cause, title, children }) {
+export function ShiftCard({ day, month, title, children }) {
   return (
     <article className="flex items-center gap-3.5 rounded-xl bg-white p-3.5 shadow-sm">
       <DateBadge day={day} month={month} />
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-[#9A5B3C]">{cause}</p>
         <h3 className="text-lg leading-[22px] font-semibold text-[#1F2937]">{title}</h3>
         {children}
       </div>
@@ -24,7 +25,7 @@ export function ShiftCount({ count }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <h2 className="text-lg leading-[22px] font-semibold text-[#1F2937]">Assigned shifts</h2>
-      <p className="text-sm text-[#6B7280]">{count} assigned</p>
+      <CountBadge>{count}</CountBadge>
     </div>
   )
 }

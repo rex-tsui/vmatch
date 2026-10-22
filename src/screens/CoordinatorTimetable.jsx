@@ -41,7 +41,7 @@ export function CoordinatorTimetable() {
         <WeekCalendar />
         <ShiftCount count={coordinatorShifts.length} />
         {coordinatorShifts.map((shift) => (
-          <ShiftCard key={shift.id} day={shift.day} month={shift.month} cause={shift.cause} title={shift.title}>
+          <ShiftCard key={shift.id} day={shift.day} month={shift.month} title={shift.title}>
             <p className="text-sm leading-5 text-[#6B7280]">
               {shift.volunteer} · {shift.role}
             </p>

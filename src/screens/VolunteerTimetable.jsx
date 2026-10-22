@@ -71,7 +71,7 @@ export function VolunteerTimetable() {
         <p className="text-base leading-[22px] text-[#6B7280]">See the shifts assigned to you.</p>
         <ShiftCount count={volunteerShifts.length} />
         {volunteerShifts.map((shift) => (
-          <ShiftCard key={shift.id} day={shift.day} month={shift.month} cause={shift.cause} title={shift.title}>
+          <ShiftCard key={shift.id} day={shift.day} month={shift.month} title={shift.title}>
             <p className="text-sm leading-5 text-[#6B7280]">{shift.organisation}</p>
             <p className="text-sm leading-5 text-[#6B7280]">{shift.place}</p>
             <p className="text-sm leading-5 text-[#6B7280]">{shift.when}</p>

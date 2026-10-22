@@ -1,4 +1,5 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AppHeader } from './AppHeader.jsx'
 import { PageTitle, PageTitleProvider } from './PageTitle.jsx'
@@ -38,12 +39,14 @@ function viStub(IntersectionObserverMock, ResizeObserverMock) {
   globalThis.ResizeObserver = ResizeObserverMock
 }
 
-function renderTitle(title) {
+function renderTitle(title, settingsHref) {
   return render(
-    <PageTitleProvider>
-      <AppHeader trailing={<span>Volunteer</span>} />
-      <PageTitle>{title}</PageTitle>
-    </PageTitleProvider>,
+    <MemoryRouter>
+      <PageTitleProvider>
+        <AppHeader trailing={<span>Volunteer</span>} />
+        <PageTitle settingsHref={settingsHref}>{title}</PageTitle>
+      </PageTitleProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -56,8 +59,13 @@ afterEach(() => {
 describe('page title in the header', () => {
   it('fades the page title in beside the icon and fades it out', () => {
     const observer = installObservers()
-    renderTitle('My profile')
+    renderTitle('My profile', '/volunteer/account-settings')
     expect(screen.getByRole('heading', { name: 'My profile' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Account settings' })).toHaveAttribute(
+      'href',
+      '/volunteer/account-settings',
+    )
+    expect(document.querySelector('[data-header-settings]')).toBeNull()
     expect(document.querySelector('[data-header-title]')).toBeNull()
     expect(document.querySelector('[data-header-role]')).toHaveTextContent('Volunteer')
     expect(document.querySelector('[data-header-role]')).toHaveClass('opacity-100')
@@ -66,6 +74,8 @@ describe('page title in the header', () => {
     const title = document.querySelector('[data-header-title]')
     expect(title).toHaveTextContent('My profile')
     expect(title).toHaveClass('opacity-100', 'starting:opacity-0')
+    const settings = document.querySelector('[data-header-settings]')
+    expect(settings).toHaveClass('opacity-100', 'starting:opacity-0')
     const hiddenRole = document.querySelector('[data-header-role]')
     expect(hiddenRole).toHaveTextContent('Volunteer')
     expect(hiddenRole).toHaveClass('opacity-0')
@@ -77,6 +87,7 @@ describe('page title in the header', () => {
     const leaving = document.querySelector('[data-header-title]')
     expect(leaving).toHaveTextContent('My profile')
     expect(leaving).toHaveClass('opacity-0')
+    expect(document.querySelector('[data-header-settings]')).toHaveClass('opacity-0')
     expect(document.querySelector('[data-header-role]')).toHaveClass('opacity-100', 'starting:opacity-0')
     act(() => {
       leaving.dispatchEvent(new Event('transitionend', { bubbles: true }))
@@ -86,6 +97,13 @@ describe('page title in the header', () => {
       leaving.dispatchEvent(new TransitionEvent('transitionend', { propertyName: 'opacity', bubbles: true }))
     })
     expect(document.querySelector('[data-header-title]')).toBeNull()
+    const leavingSettings = document.querySelector('[data-header-settings]')
+    act(() => {
+      leavingSettings.dispatchEvent(
+        new TransitionEvent('transitionend', { propertyName: 'opacity', bubbles: true }),
+      )
+    })
+    expect(document.querySelector('[data-header-settings]')).toBeNull()
   })
 
   it('keeps the brand name on sign-in and does not pin a page title there', () => {

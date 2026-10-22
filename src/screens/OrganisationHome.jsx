@@ -1,5 +1,3 @@
-import { Link } from 'react-router-dom'
-import chevronRight from '../assets/chevron-right.svg'
 import organisationLogo from '../assets/organisation-logo.png'
 import { useAuth } from '../auth/useAuth.js'
 import { PrimaryButton } from '../components/Fields.jsx'
@@ -21,7 +19,7 @@ export function OrganisationHome() {
   return (
     <>
       <div className="bg-white px-6 pt-2 pb-6">
-        <PageTitle>Organization</PageTitle>
+        <PageTitle settingsHref="/organisation/account-settings">Organization</PageTitle>
       </div>
       <div className="flex flex-col gap-5 px-6 py-6">
         <div className="flex min-w-0 items-center gap-4">
@@ -58,10 +56,6 @@ export function OrganisationHome() {
           </Detail>
         </section>
         <PrimaryButton>Edit organization</PrimaryButton>
-        <Link to="/organisation/account-settings" className="flex items-center justify-between py-2">
-          <span className="text-base leading-[22px] font-medium text-[#374151]">Account settings</span>
-          <img src={chevronRight} alt="" width="16" height="16" />
-        </Link>
       </div>
     </>
   )

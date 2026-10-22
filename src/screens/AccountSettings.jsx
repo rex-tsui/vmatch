@@ -45,12 +45,12 @@ export function AccountSettings({ role }) {
       <div className="flex flex-col gap-4 px-6 py-6">
         <p className="text-base leading-[22px] text-[#6B7280]">{text.intro}</p>
         <SecondaryButton onClick={onSignOut}>Sign out</SecondaryButton>
-        <div className="flex flex-col gap-3 pt-8">
+        <div className="flex flex-col gap-4 pt-4">
           <div className="h-px bg-[#E5E7EB]" />
-          <p className="text-sm leading-5 text-[#6B7280]">{text.warning}</p>
+          <p className="text-base leading-[22px] text-[#6B7280]">{text.warning}</p>
           <button
             type="button"
-            className="w-full rounded-lg border border-[#DC2626] bg-white px-4 py-3 text-base leading-[22px] font-medium text-[#DC2626]"
+            className="w-full rounded-lg border border-[#DC2626] bg-white px-4 py-3.5 text-base leading-[22px] font-medium text-[#DC2626]"
           >
             {text.deleteLabel}
           </button>
