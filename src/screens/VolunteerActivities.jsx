@@ -8,7 +8,7 @@ export function VolunteerActivities() {
   return (
     <>
       <div className="bg-white px-6 pt-2 pb-6">
-        <PageTitle>Open activities</PageTitle>
+        <PageTitle filter>Open activities</PageTitle>
       </div>
       <div className="flex flex-col gap-5 px-6 py-6">
         <Description>A few hours of your time can mean the world to someone nearby.</Description>

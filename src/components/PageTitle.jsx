@@ -1,4 +1,4 @@
-import { Settings } from 'lucide-react'
+import { CalendarClock, Funnel, Settings } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageTitleContext } from './pageTitleContext.js'
@@ -9,18 +9,24 @@ export function PageTitleProvider({ children }) {
   const [pinned, setPinned] = useState(false)
   const [headerHeight, setHeaderHeight] = useState(0)
   const [settingsHref, setSettingsHref] = useState('')
+  const [filter, setFilter] = useState(false)
+  const [schedule, setSchedule] = useState(false)
   const value = useMemo(
     () => ({
       title,
       pinned,
       headerHeight,
       settingsHref,
+      filter,
+      schedule,
       setTitle,
       setPinned,
       setHeaderHeight,
       setSettingsHref,
+      setFilter,
+      setSchedule,
     }),
-    [title, pinned, headerHeight, settingsHref],
+    [title, pinned, headerHeight, settingsHref, filter, schedule],
   )
   return <PageTitleContext.Provider value={value}>{children}</PageTitleContext.Provider>
 }
@@ -39,12 +45,42 @@ export function SettingsLink({ to, duplicate = false }) {
   )
 }
 
-export function PageTitle({ children, settingsHref = '' }) {
+export function FilterButton({ duplicate = false }) {
+  return (
+    <button
+      type="button"
+      aria-label={duplicate ? undefined : 'Filter'}
+      aria-hidden={duplicate || undefined}
+      tabIndex={duplicate ? -1 : undefined}
+      className="flex size-6 shrink-0 items-center justify-center"
+    >
+      <Funnel size={24} strokeWidth={1.75} className="text-[#1F2937]" />
+    </button>
+  )
+}
+
+export function ScheduleButton({ duplicate = false }) {
+  return (
+    <button
+      type="button"
+      aria-label={duplicate ? undefined : 'Schedule'}
+      aria-hidden={duplicate || undefined}
+      tabIndex={duplicate ? -1 : undefined}
+      className="flex size-6 shrink-0 items-center justify-center"
+    >
+      <CalendarClock size={24} strokeWidth={1.75} className="text-[#1F2937]" />
+    </button>
+  )
+}
+
+export function PageTitle({ children, settingsHref = '', filter = false, schedule = false }) {
   const ref = useRef(null)
   const pageTitle = usePageTitle()
   const setTitle = pageTitle?.setTitle
   const setPinned = pageTitle?.setPinned
   const setSettingsHref = pageTitle?.setSettingsHref
+  const setFilter = pageTitle?.setFilter
+  const setSchedule = pageTitle?.setSchedule
   const headerHeight = pageTitle?.headerHeight ?? 0
 
   useEffect(() => {
@@ -61,6 +97,18 @@ export function PageTitle({ children, settingsHref = '' }) {
     setSettingsHref(settingsHref)
     return () => setSettingsHref('')
   }, [settingsHref, setSettingsHref])
+
+  useEffect(() => {
+    if (!setFilter) return undefined
+    setFilter(filter)
+    return () => setFilter(false)
+  }, [filter, setFilter])
+
+  useEffect(() => {
+    if (!setSchedule) return undefined
+    setSchedule(schedule)
+    return () => setSchedule(false)
+  }, [schedule, setSchedule])
 
   useEffect(() => {
     const node = ref.current
@@ -82,12 +130,16 @@ export function PageTitle({ children, settingsHref = '' }) {
     </h1>
   )
 
-  if (!settingsHref) return title
+  if (!settingsHref && !filter && !schedule) return title
+
+  let action = <ScheduleButton />
+  if (settingsHref) action = <SettingsLink to={settingsHref} />
+  else if (filter) action = <FilterButton />
 
   return (
     <div className="flex items-center justify-between gap-3">
       {title}
-      <SettingsLink to={settingsHref} />
+      {action}
     </div>
   )
 }

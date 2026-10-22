@@ -9,7 +9,7 @@ export function CoordinatorActivities() {
   return (
     <>
       <div className="bg-white px-6 pt-2 pb-6">
-        <PageTitle>My activities</PageTitle>
+        <PageTitle filter>My activities</PageTitle>
       </div>
       <div className="flex flex-col gap-5 px-6 py-6">
         <Description>Bring people together. Keep good growing.</Description>

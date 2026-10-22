@@ -1,6 +1,6 @@
 import { HeartHandshake } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { SettingsLink } from './PageTitle.jsx'
+import { FilterButton, ScheduleButton, SettingsLink } from './PageTitle.jsx'
 import { usePageTitle } from './usePageTitle.js'
 
 const headerFadeClass =
@@ -70,6 +70,8 @@ export function AppHeader({ trailing, showBrand = false }) {
   const setHeaderHeight = pageTitle?.setHeaderHeight
   const pinnedTitle = pageTitle?.pinned ? pageTitle.title : ''
   const settingsHref = pageTitle?.settingsHref ?? ''
+  const showFilter = Boolean(pageTitle?.filter) && !settingsHref
+  const showSchedule = Boolean(pageTitle?.schedule) && !settingsHref && !pageTitle?.filter
 
   useLayoutEffect(() => {
     const el = headerRef.current
@@ -97,6 +99,16 @@ export function AppHeader({ trailing, showBrand = false }) {
           {settingsHref ? (
             <FadingEnd shown={Boolean(pinnedTitle)} marker="settings">
               <SettingsLink to={settingsHref} duplicate />
+            </FadingEnd>
+          ) : null}
+          {showFilter ? (
+            <FadingEnd shown={Boolean(pinnedTitle)} marker="filter">
+              <FilterButton duplicate />
+            </FadingEnd>
+          ) : null}
+          {showSchedule ? (
+            <FadingEnd shown={Boolean(pinnedTitle)} marker="schedule">
+              <ScheduleButton duplicate />
             </FadingEnd>
           ) : null}
         </div>

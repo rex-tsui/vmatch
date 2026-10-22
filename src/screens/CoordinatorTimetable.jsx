@@ -34,7 +34,7 @@ export function CoordinatorTimetable() {
   return (
     <>
       <div className="bg-white px-6 pt-2 pb-6">
-        <PageTitle>Timetable</PageTitle>
+        <PageTitle schedule>Timetable</PageTitle>
       </div>
       <div className="flex flex-col gap-4 px-6 py-6">
         <WeekCalendar />

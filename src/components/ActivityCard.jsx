@@ -13,7 +13,7 @@ export function ActivityCard({ activity, showApplicants = false }) {
         />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h3 className="text-lg leading-6 font-semibold text-[#1F2937]">{activity.title}</h3>
-          {showApplicants ? null : <p className="text-sm leading-5 text-[#6B7280]">{activity.organisation}</p>}
+          {showApplicants ? null : <p className="text-sm leading-5 text-[#1F2937]">{activity.organisation}</p>}
           <LocationLine className="text-sm leading-5">{activity.district}</LocationLine>
           <p className="text-sm leading-5 text-[#6B7280]">{activity.when}</p>
         </div>

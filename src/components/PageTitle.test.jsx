@@ -106,6 +106,26 @@ describe('page title in the header', () => {
     expect(document.querySelector('[data-header-settings]')).toBeNull()
   })
 
+  it('pins a filter control beside the title the same way as settings', () => {
+    const observer = installObservers()
+    renderTitle('Open activities')
+    expect(screen.queryByRole('button', { name: 'Filter' })).not.toBeInTheDocument()
+    cleanup()
+    render(
+      <MemoryRouter>
+        <PageTitleProvider>
+          <AppHeader trailing={<span>Volunteer</span>} />
+          <PageTitle filter>Open activities</PageTitle>
+        </PageTitleProvider>
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument()
+    expect(document.querySelector('[data-header-filter]')).toBeNull()
+    observer.passTitle()
+    expect(document.querySelector('[data-header-filter]')).toHaveClass('opacity-100', 'starting:opacity-0')
+    expect(document.querySelector('[data-header-role]')).toHaveClass('opacity-0')
+  })
+
   it('keeps the brand name on sign-in and does not pin a page title there', () => {
     render(<AppHeader showBrand />)
     expect(screen.getByText('Vmatch')).toBeInTheDocument()

@@ -38,8 +38,8 @@ export function VolunteerProfile() {
           </div>
         </div>
         <section className="flex flex-col gap-5 rounded-xl bg-white p-5 shadow-sm">
-          <Detail title="Preferred districts">{profileDetails.districts}</Detail>
           <Detail title="About me">{profileDetails.about}</Detail>
+          <Detail title="Preferred districts">{profileDetails.districts}</Detail>
           <div className="flex flex-col gap-2.5">
             <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">Causes of interest</h2>
             <div className="flex flex-wrap gap-2">

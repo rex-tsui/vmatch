@@ -42,6 +42,7 @@ describe('timetable screens', () => {
   it('shows a volunteer their assigned shifts and May calendar', async () => {
     renderAt('/volunteer/timetable', 'volunteer-maya')
     expect(await screen.findByRole('heading', { name: 'Timetable' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Schedule' })).toBeInTheDocument()
     expect(screen.getByText('See the shifts assigned to you.')).toBeInTheDocument()
     expect(screen.getByText('Community garden morning')).toBeInTheDocument()
     expect(screen.getByText('Saturday reading club')).toBeInTheDocument()
@@ -82,6 +83,7 @@ describe('timetable screens', () => {
   it('shows a coordinator the week and assigned volunteers', async () => {
     renderAt('/organisation/timetable', 'coordinator-neighbourhood')
     expect(await screen.findByRole('heading', { name: 'Timetable' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Schedule' })).toBeInTheDocument()
     expect(screen.getByText('See who is assigned, and the hours still open.')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: '12–18 May 2025' })).toBeInTheDocument()
     expect(screen.getByText('Maya Patel · General volunteer')).toBeInTheDocument()
