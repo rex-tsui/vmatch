@@ -1,5 +1,5 @@
+import { ArrowLeft } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import arrowLeft from '../assets/arrow-left.svg'
 import { useAuth } from '../auth/useAuth.js'
 import { SecondaryButton } from '../components/Fields.jsx'
 import { PhoneShell } from '../components/PhoneShell.jsx'
@@ -35,7 +35,7 @@ export function AccountSettings({ role }) {
         <header className="sticky top-0 z-10 bg-white pt-[env(safe-area-inset-top)]">
           <div className="flex items-center gap-3 px-6 py-4">
             <Link to={homePath(role)} aria-label="Back" className="flex size-5 items-center justify-center">
-              <img src={arrowLeft} alt="" width="20" height="20" />
+              <ArrowLeft size={20} className="text-[#1F2937]" />
             </Link>
             <h1 className="text-lg font-semibold leading-[22px] text-[#1F2937]">Account settings</h1>
           </div>

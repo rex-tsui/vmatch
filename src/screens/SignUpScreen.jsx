@@ -1,8 +1,6 @@
+import { Building2, HandHeart, LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import building from '../assets/building-2.svg'
-import handHeart from '../assets/hand-heart.svg'
-import logIn from '../assets/log-in.svg'
 import { useAuth } from '../auth/useAuth.js'
 import { AppHeader } from '../components/AppHeader.jsx'
 import { PrimaryButton, TextField } from '../components/Fields.jsx'
@@ -10,6 +8,7 @@ import { PhoneShell } from '../components/PhoneShell.jsx'
 import { homePath, signInPath, signUpPath } from '../lib/accounts.js'
 
 function RoleCard({ selected, icon, label, description, onSelect }) {
+  const Glyph = icon
   return (
     <button
       type="button"
@@ -20,7 +19,7 @@ function RoleCard({ selected, icon, label, description, onSelect }) {
       }`}
     >
       <span className="flex items-center justify-between">
-        <img src={icon} alt="" width="24" height="24" />
+        <Glyph size={24} className="text-[#0F766E]" />
         <span
           className={`flex size-6 items-center justify-center rounded-full border ${
             selected ? 'border-[#1F2937]' : 'border-[#E5E7EB] bg-white'
@@ -91,7 +90,7 @@ export function SignUpScreen({ role }) {
               aria-label="Sign in"
               className="flex size-6 shrink-0 items-center justify-center"
             >
-              <img src={logIn} alt="" width="24" height="24" />
+              <LogIn size={24} strokeWidth={1.75} className="text-[#1F2937]" />
             </Link>
           }
         />
@@ -111,14 +110,14 @@ export function SignUpScreen({ role }) {
           <div className="flex gap-3">
             <RoleCard
               selected={role === 'volunteer'}
-              icon={handHeart}
+              icon={HandHeart}
               label="Volunteer"
               description="I want to lend a hand."
               onSelect={() => chooseRole('volunteer')}
             />
             <RoleCard
               selected={role === 'coordinator'}
-              icon={building}
+              icon={Building2}
               label="Coordinator"
               description="I organise activities."
               onSelect={() => chooseRole('coordinator')}

@@ -1,5 +1,5 @@
-import chevronLeft from '../assets/chevron-left.svg'
-import chevronRight from '../assets/chevron-right.svg'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { LocationLine } from '../components/LocationLine.jsx'
 import { PageTitle } from '../components/PageTitle.jsx'
 import { Description, SectionHeading } from '../components/Section.jsx'
 import { ShiftCard, ShiftCount } from '../components/ShiftCard.jsx'
@@ -33,14 +33,14 @@ function MonthCalendar() {
             aria-label="Previous month"
             className="flex size-8 items-center justify-center rounded-full bg-[#F3F4F6]"
           >
-            <img src={chevronLeft} alt="" width="16" height="16" />
+            <ChevronLeft size={16} className="text-[#374151]" />
           </button>
           <button
             type="button"
             aria-label="Next month"
             className="flex size-8 items-center justify-center rounded-full bg-[#F3F4F6]"
           >
-            <img src={chevronRight} alt="" width="16" height="16" />
+            <ChevronRight size={16} className="text-[#374151]" />
           </button>
         </div>
       </div>
@@ -74,7 +74,7 @@ export function VolunteerTimetable() {
         {volunteerShifts.map((shift) => (
           <ShiftCard key={shift.id} day={shift.day} month={shift.month} title={shift.title}>
             <p className="text-sm leading-5 text-[#6B7280]">{shift.organisation}</p>
-            <p className="text-sm leading-5 text-[#6B7280]">{shift.place}</p>
+            <LocationLine className="text-sm leading-5">{shift.place}</LocationLine>
             <p className="text-sm leading-5 text-[#6B7280]">{shift.when}</p>
           </ShiftCard>
         ))}

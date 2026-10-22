@@ -1,20 +1,17 @@
+import { Briefcase, Building, Calendar, User } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
-import activitiesIcon from '../assets/activities.svg'
-import organisationIcon from '../assets/organisation.svg'
-import profileIcon from '../assets/profile.svg'
-import timetableIcon from '../assets/timetable.svg'
 import { activitiesPath, homePath, timetablePath } from '../lib/accounts.js'
 
 const volunteerTabs = [
-  { id: 'activities', label: 'Activities', icon: activitiesIcon, to: activitiesPath('volunteer') },
-  { id: 'timetable', label: 'Timetable', icon: timetableIcon, to: timetablePath('volunteer') },
-  { id: 'profile', label: 'Profile', icon: profileIcon, to: homePath('volunteer') },
+  { id: 'activities', label: 'Activities', icon: Briefcase, to: activitiesPath('volunteer') },
+  { id: 'timetable', label: 'Timetable', icon: Calendar, to: timetablePath('volunteer') },
+  { id: 'profile', label: 'Profile', icon: User, to: homePath('volunteer') },
 ]
 
 const coordinatorTabs = [
-  { id: 'activities', label: 'Activities', icon: activitiesIcon, to: activitiesPath('coordinator') },
-  { id: 'timetable', label: 'Timetable', icon: timetableIcon, to: timetablePath('coordinator') },
-  { id: 'organisation', label: 'Organization', icon: organisationIcon, to: homePath('coordinator') },
+  { id: 'activities', label: 'Activities', icon: Briefcase, to: activitiesPath('coordinator') },
+  { id: 'timetable', label: 'Timetable', icon: Calendar, to: timetablePath('coordinator') },
+  { id: 'organisation', label: 'Organization', icon: Building, to: homePath('coordinator') },
 ]
 
 function tabIsCurrent(tab, role, pathname) {
@@ -30,21 +27,13 @@ function tabIsCurrent(tab, role, pathname) {
   return false
 }
 
-function NavIcon({ src, active }) {
+function NavIcon({ icon, active }) {
+  const Glyph = icon
   return (
-    <span
-      aria-hidden="true"
-      className={`inline-block size-5 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${active ? 'bg-[#0F766E]' : 'bg-[#1F2937]'}`}
-      style={{
-        maskImage: `url("${src}")`,
-        WebkitMaskImage: `url("${src}")`,
-        maskRepeat: 'no-repeat',
-        WebkitMaskRepeat: 'no-repeat',
-        maskPosition: 'center',
-        WebkitMaskPosition: 'center',
-        maskSize: 'contain',
-        WebkitMaskSize: 'contain',
-      }}
+    <Glyph
+      size={20}
+      strokeWidth={1.5}
+      className={`transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${active ? 'text-[#0F766E]' : 'text-[#1F2937]'}`}
     />
   )
 }
@@ -63,7 +52,7 @@ export function BottomNav({ role }) {
           const className = 'relative flex min-w-0 flex-1 items-center justify-center'
           const content = (
             <>
-              <NavIcon src={tab.icon} active={active} />
+              <NavIcon icon={tab.icon} active={active} />
               <span className="sr-only">{tab.label}</span>
             </>
           )

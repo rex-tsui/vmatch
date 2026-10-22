@@ -1,4 +1,4 @@
-import calendarDays from '../assets/calendar-days.svg'
+import { CalendarDays } from 'lucide-react'
 import profilePhoto from '../assets/profile-photo.png'
 import { PrimaryButton } from '../components/Fields.jsx'
 import { PageTitle } from '../components/PageTitle.jsx'
@@ -57,7 +57,7 @@ export function VolunteerProfile() {
           <div className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">Availability</h2>
             <p className="flex items-center gap-2 text-base leading-[22px] text-[#374151]">
-              <img src={calendarDays} alt="" width="18" height="18" />
+              <CalendarDays size={18} className="shrink-0 text-[#0F766E]" />
               {profileDetails.availability}
             </p>
           </div>

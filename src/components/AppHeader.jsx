@@ -1,5 +1,5 @@
+import { HeartHandshake } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
-import heartHandshake from '../assets/heart-handshake.svg'
 import { SettingsLink } from './PageTitle.jsx'
 import { usePageTitle } from './usePageTitle.js'
 
@@ -87,7 +87,7 @@ export function AppHeader({ trailing, showBrand = false }) {
       <div className="flex items-center justify-between gap-3 px-6 py-4">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className="flex size-[30px] shrink-0 items-center justify-center rounded-lg bg-[#0F766E]">
-            <img src={heartHandshake} alt="" width="20" height="20" />
+            <HeartHandshake size={20} className="text-white" />
           </span>
           {showBrand ? <span className="text-[20px] font-bold text-[#1F2937]">Vmatch</span> : null}
           <HeaderTitle title={pinnedTitle} visible={Boolean(pinnedTitle)} />

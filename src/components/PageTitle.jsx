@@ -1,6 +1,6 @@
+import { Settings } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import settings from '../assets/settings.svg'
 import { PageTitleContext } from './pageTitleContext.js'
 import { usePageTitle } from './usePageTitle.js'
 
@@ -34,7 +34,7 @@ export function SettingsLink({ to, duplicate = false }) {
       tabIndex={duplicate ? -1 : undefined}
       className="flex size-6 shrink-0 items-center justify-center"
     >
-      <img src={settings} alt="" width="24" height="24" />
+      <Settings size={24} strokeWidth={1.75} className="text-[#1F2937]" />
     </Link>
   )
 }
