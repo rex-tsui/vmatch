@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import building from '../assets/building-2.svg'
 import handHeart from '../assets/hand-heart.svg'
+import logIn from '../assets/log-in.svg'
 import { useAuth } from '../auth/useAuth.js'
 import { AppHeader } from '../components/AppHeader.jsx'
 import { PrimaryButton, TextField } from '../components/Fields.jsx'
@@ -80,7 +81,22 @@ export function SignUpScreen({ role }) {
   }
 
   return (
-    <PhoneShell header={<AppHeader showBrand />}>
+    <PhoneShell
+      header={
+        <AppHeader
+          showBrand
+          trailing={
+            <Link
+              to={signInPath(role)}
+              aria-label="Sign in"
+              className="flex size-6 shrink-0 items-center justify-center"
+            >
+              <img src={logIn} alt="" width="24" height="24" />
+            </Link>
+          }
+        />
+      }
+    >
       <form onSubmit={onSubmit} className="flex flex-col gap-6 px-6 py-6">
         <div className="flex flex-col gap-2">
           <h1 className="font-[family-name:var(--font-display)] text-[36px] leading-[42px] font-bold text-[#1F2937]">
@@ -89,16 +105,6 @@ export function SignUpScreen({ role }) {
             something good.
           </h1>
           <p className="text-base leading-[22px] text-[#6B7280]">Join your neighbours. Make a difference.</p>
-          <p className="text-base leading-[22px] text-[#6B7280]">
-            Already have an account?{' '}
-            <button
-              type="button"
-              onClick={() => navigate(signInPath(role))}
-              className="font-semibold text-[#0F766E]"
-            >
-              Sign in
-            </button>
-          </p>
         </div>
         <div className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">Choose your role</h2>

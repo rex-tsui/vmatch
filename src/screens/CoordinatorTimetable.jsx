@@ -1,14 +1,13 @@
 import { PageTitle } from '../components/PageTitle.jsx'
+import { Description, SectionHeading } from '../components/Section.jsx'
 import { ShiftCard, ShiftCount } from '../components/ShiftCard.jsx'
 import { coordinatorShifts, coordinatorWeek } from '../lib/timetable.js'
 
 function WeekCalendar() {
   return (
     <section aria-label="12–18 May 2025" className="rounded-xl bg-white px-3 py-4 shadow-sm">
-      <p className="text-base leading-[22px] text-[#6B7280]">
-        See who is assigned, and the hours still open.
-      </p>
-      <h2 className="mt-3 text-lg leading-[22px] font-semibold text-[#1F2937]">12–18 May 2025</h2>
+      <Description>See who is assigned, and the hours still open.</Description>
+      <SectionHeading className="mt-3">12–18 May 2025</SectionHeading>
       <div className="mt-3 flex gap-1">
         {coordinatorWeek.map((day) => (
           <div

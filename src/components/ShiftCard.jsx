@@ -1,4 +1,5 @@
 import { CountBadge } from './AppHeader.jsx'
+import { SectionHeading } from './Section.jsx'
 
 export function DateBadge({ day, month }) {
   return (
@@ -24,7 +25,7 @@ export function ShiftCard({ day, month, title, children }) {
 export function ShiftCount({ count }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <h2 className="text-lg leading-[22px] font-semibold text-[#1F2937]">Assigned shifts</h2>
+      <SectionHeading className="min-w-0 flex-1">Assigned shifts</SectionHeading>
       <CountBadge>{count}</CountBadge>
     </div>
   )

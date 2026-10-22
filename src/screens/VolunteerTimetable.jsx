@@ -1,6 +1,7 @@
 import chevronLeft from '../assets/chevron-left.svg'
 import chevronRight from '../assets/chevron-right.svg'
 import { PageTitle } from '../components/PageTitle.jsx'
+import { Description, SectionHeading } from '../components/Section.jsx'
 import { ShiftCard, ShiftCount } from '../components/ShiftCard.jsx'
 import {
   may2025Weeks,
@@ -25,7 +26,7 @@ function MonthCalendar() {
   return (
     <section aria-label="May 2025" className="rounded-xl bg-white px-3 py-4 shadow-sm">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg leading-[22px] font-semibold text-[#1F2937]">May 2025</h2>
+        <SectionHeading>May 2025</SectionHeading>
         <div className="flex gap-2">
           <button
             type="button"
@@ -68,7 +69,7 @@ export function VolunteerTimetable() {
         <PageTitle>Timetable</PageTitle>
       </div>
       <div className="flex flex-col gap-4 px-6 py-6">
-        <p className="text-base leading-[22px] text-[#6B7280]">See the shifts assigned to you.</p>
+        <Description>See the shifts assigned to you.</Description>
         <ShiftCount count={volunteerShifts.length} />
         {volunteerShifts.map((shift) => (
           <ShiftCard key={shift.id} day={shift.day} month={shift.month} title={shift.title}>
