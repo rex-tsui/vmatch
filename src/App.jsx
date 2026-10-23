@@ -6,15 +6,14 @@ import { CoordinatorShell, VolunteerShell } from './components/RoleShell.jsx'
 import { AccountSettings } from './screens/AccountSettings.jsx'
 import { CoordinatorActivities } from './screens/CoordinatorActivities.jsx'
 import { CoordinatorSignIn } from './screens/CoordinatorSignIn.jsx'
-import { CoordinatorSignUp } from './screens/CoordinatorSignUp.jsx'
 import { CoordinatorTimetable } from './screens/CoordinatorTimetable.jsx'
 import { OrganisationHome } from './screens/OrganisationHome.jsx'
 import { RootRedirect } from './screens/RootRedirect.jsx'
 import { VolunteerActivities } from './screens/VolunteerActivities.jsx'
 import { VolunteerProfile } from './screens/VolunteerProfile.jsx'
 import { VolunteerTimetable } from './screens/VolunteerTimetable.jsx'
+import { SignUpScreen } from './screens/SignUpScreen.jsx'
 import { VolunteerSignIn } from './screens/VolunteerSignIn.jsx'
-import { VolunteerSignUp } from './screens/VolunteerSignUp.jsx'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -49,18 +48,10 @@ export function AppRoutes() {
         }
       />
       <Route
-        path="/volunteer/sign-up"
+        path="/:role/sign-up"
         element={
           <GuestOnly>
-            <VolunteerSignUp />
-          </GuestOnly>
-        }
-      />
-      <Route
-        path="/coordinator/sign-up"
-        element={
-          <GuestOnly>
-            <CoordinatorSignUp />
+            <SignUpScreen />
           </GuestOnly>
         }
       />

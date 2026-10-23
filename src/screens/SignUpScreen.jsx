@@ -1,11 +1,19 @@
 import { Building2, HandHeart, LogIn } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.js'
 import { AppHeader } from '../components/AppHeader.jsx'
 import { PrimaryButton, TextField } from '../components/Fields.jsx'
 import { PhoneShell } from '../components/PhoneShell.jsx'
 import { homePath, signInPath, signUpPath } from '../lib/accounts.js'
+
+function RoleFields({ open, children }) {
+  return (
+    <div data-open={open ? '' : undefined} inert={open ? undefined : true} className="role-fields">
+      <div className="overflow-hidden">{children}</div>
+    </div>
+  )
+}
 
 function RoleCard({ selected, icon, label, description, onSelect }) {
   const Glyph = icon
@@ -34,7 +42,9 @@ function RoleCard({ selected, icon, label, description, onSelect }) {
   )
 }
 
-export function SignUpScreen({ role }) {
+export function SignUpScreen({ role: roleProp }) {
+  const params = useParams()
+  const role = roleProp ?? params.role
   const navigate = useNavigate()
   const location = useLocation()
   const draft = location.state ?? {}
@@ -47,6 +57,10 @@ export function SignUpScreen({ role }) {
   const [confirmPassword, setConfirmPassword] = useState(draft.confirmPassword ?? '')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+
+  if (role !== 'volunteer' && role !== 'coordinator') {
+    return <Navigate to="/volunteer/sign-up" replace />
+  }
 
   function chooseRole(nextRole) {
     if (nextRole === role) {
@@ -125,34 +139,40 @@ export function SignUpScreen({ role }) {
           </div>
         </div>
         <div className="flex flex-col gap-4">
-          {role === 'volunteer' ? (
-            <TextField
-              label="Full name"
-              autoComplete="name"
-              placeholder="Maya Chan"
-              value={fullName}
-              onChange={(event) => setFullName(event.target.value)}
-              required
-            />
-          ) : (
-            <>
+          <div>
+            <RoleFields open={role === 'volunteer'}>
               <TextField
-                label="Organization name"
-                placeholder="Neighbourhood Collective"
-                value={organisationName}
-                onChange={(event) => setOrganisationName(event.target.value)}
-                required
-              />
-              <TextField
-                label="Contact person"
+                label="Full name"
                 autoComplete="name"
-                placeholder="Alex Wong"
-                value={contactPerson}
-                onChange={(event) => setContactPerson(event.target.value)}
+                placeholder="Maya Chan"
+                value={fullName}
+                onChange={(event) => setFullName(event.target.value)}
+                disabled={role !== 'volunteer'}
                 required
               />
-            </>
-          )}
+            </RoleFields>
+            <RoleFields open={role === 'coordinator'}>
+              <div className="flex flex-col gap-4">
+                <TextField
+                  label="Organization name"
+                  placeholder="Neighbourhood Collective"
+                  value={organisationName}
+                  onChange={(event) => setOrganisationName(event.target.value)}
+                  disabled={role !== 'coordinator'}
+                  required
+                />
+                <TextField
+                  label="Contact person"
+                  autoComplete="name"
+                  placeholder="Alex Wong"
+                  value={contactPerson}
+                  onChange={(event) => setContactPerson(event.target.value)}
+                  disabled={role !== 'coordinator'}
+                  required
+                />
+              </div>
+            </RoleFields>
+          </div>
           <TextField
             label="Email"
             type="email"

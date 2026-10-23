@@ -47,8 +47,23 @@ body {
   transform: translateX(calc(var(--nav-index) * 100%));
 }
 
+.role-fields {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.role-fields[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .nav-tabs {
+  .nav-tabs,
+  .role-fields {
     transition: none;
   }
 }
