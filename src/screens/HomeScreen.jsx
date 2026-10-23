@@ -106,20 +106,22 @@ export function HomeScreen() {
       }
     >
       <div className="flex flex-col gap-5 px-6 pt-6 pb-8">
-        <section className="relative h-[248px] overflow-hidden rounded-2xl">
-          <img
-            src={featuredPhoto}
-            alt="A group of environmental volunteers gathered outdoors"
-            className="size-full object-cover"
-          />
-          <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 bg-gradient-to-b from-transparent to-[rgba(31,41,55,0.72)] px-4 pt-7 pb-3">
-            <span className="rounded-full bg-[#0F766E] px-2.5 py-1 text-xs leading-4 font-semibold text-white">
-              Popular this week
-            </span>
-            <h1 className="font-[family-name:var(--font-display)] text-[32px] leading-[38px] font-bold text-white">
-              Small actions, brighter shores
-            </h1>
+        <section className="flex flex-col gap-6">
+          <div className="relative h-[248px] overflow-hidden rounded-2xl">
+            <img
+              src={featuredPhoto}
+              alt="A group of environmental volunteers gathered outdoors"
+              className="size-full object-cover"
+            />
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-transparent to-[rgba(31,41,55,0.72)] px-4 pt-8 pb-3">
+              <h1 className="font-[family-name:var(--font-display)] text-2xl leading-[30px] font-bold text-white">
+                Small actions, brighter shores
+              </h1>
+            </div>
           </div>
+          <p className="text-base leading-[22px] text-[#6B7280]">
+            A few hours here can mean the world.
+          </p>
         </section>
 
         <div className="flex flex-col gap-2">
@@ -131,7 +133,7 @@ export function HomeScreen() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Sai Kung, environment, gardening"
+            placeholder="Gardening in Sai Kung"
             className="w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-1.5 text-sm leading-5 text-[#374151] outline-none placeholder:text-[#6B7280] focus:border-[#0F766E]"
           />
         </div>

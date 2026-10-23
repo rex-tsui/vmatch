@@ -42,8 +42,9 @@ describe('home screen', () => {
   it('shows a guest the discovery home', async () => {
     renderAt('/')
     expect(await screen.findByRole('heading', { name: 'Small actions, brighter shores' })).toBeInTheDocument()
-    expect(screen.getByText('Popular this week')).toBeInTheDocument()
-    expect(screen.getByPlaceholderText('Sai Kung, environment, gardening')).toBeInTheDocument()
+    expect(screen.queryByText('Popular this week')).not.toBeInTheDocument()
+    expect(screen.getByText('A few hours here can mean the world.')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Gardening in Sai Kung')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Brighton Beach Clean-Up' })).toBeInTheDocument()
     expect(screen.getByText('One community for volunteers & coordinators.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/volunteer/sign-in')
