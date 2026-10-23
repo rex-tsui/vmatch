@@ -116,7 +116,9 @@ export function HomeScreen() {
             <span className="rounded-full bg-[#0F766E] px-2.5 py-1 text-xs leading-4 font-semibold text-white">
               Popular this week
             </span>
-            <h1 className="text-[22px] leading-[26px] font-bold text-white">Small actions, brighter shores</h1>
+            <h1 className="font-[family-name:var(--font-display)] text-[32px] leading-[38px] font-bold text-white">
+              Small actions, brighter shores
+            </h1>
           </div>
         </section>
 
