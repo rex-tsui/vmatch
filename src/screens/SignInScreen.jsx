@@ -1,5 +1,6 @@
+import { Home } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import volunteersTogether from '../assets/volunteers-together.png'
 import { useAuth } from '../auth/useAuth.js'
 import { AppHeader } from '../components/AppHeader.jsx'
@@ -30,7 +31,18 @@ export function SignInScreen({ role }) {
   }
 
   return (
-    <PhoneShell header={<AppHeader showBrand />}>
+    <PhoneShell
+      header={
+        <AppHeader
+          showBrand
+          trailing={
+            <Link to="/" aria-label="Browse home" className="flex size-6 shrink-0 items-center justify-center">
+              <Home size={24} strokeWidth={1.75} className="text-[#1F2937]" />
+            </Link>
+          }
+        />
+      }
+    >
       <form onSubmit={onSubmit} className="flex flex-col gap-6 px-6 py-6">
         <div className="h-[210px] w-full overflow-hidden rounded-2xl">
           <img
