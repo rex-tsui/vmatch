@@ -6,18 +6,28 @@ A coordinator looks after one organisation, publishes activities, and keeps a re
 
 ## Status
 
-Sprint 1 is the current work: sign-in, sign-up, and install on a phone.
+Sprint 2 is the current work: each role can update their own page.
 
-Both roles can create an account, sign in, and see their home screen. A volunteer lands on My profile. A coordinator lands on Organization. The production build installs on a phone and opens those homes. Later sprints open in that same installed app.
+A volunteer edits My profile. A coordinator edits Organization. Creating an account opens that editor first. Signing in later opens the home screen for that role: My profile, or Organization. Photo and logo files are shown, and upload is left for later. Account settings are available for both roles. The production build installs on a phone and opens these screens. Later sprints open in that same installed app.
+
+Fields that hold more than one item are typed with commas, for example `Saturday, Sunday`. The profile shows those items separated by a dot: `Saturday · Sunday`. Causes are shown as tags.
 
 ```bash
 npm install
 npm run dev
 ```
 
+Other checks:
+
+```bash
+npm test
+npm run lint
+npm run build
+```
+
 The default layout is 402px wide, the iPhone 17 Pro portrait width. Narrower phones use the full screen.
 
-Until both Supabase keys exist, accounts stay in the browser. Sample sign-in uses the password `goodtogether`:
+Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Apply `supabase/sprint-1.sql`, then `supabase/sprint-2.sql`, on that project. Until both keys exist, accounts stay in the browser. Sample sign-in uses the password `goodtogether`:
 
 - Volunteer: maya.chan@email.com
 - Coordinator: hello@neighbourhood.hk
