@@ -45,6 +45,12 @@ describe('role guard', () => {
     expect(screen.getByText('Vmatch')).toBeInTheDocument()
   })
 
+  it('sends an existing session away from sign-up', async () => {
+    renderAt('/volunteer/sign-up', 'volunteer-maya')
+    expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Sign up for/i })).not.toBeInTheDocument()
+  })
+
   it('shows the brand name on sign-up', async () => {
     renderAt('/volunteer/sign-up')
     expect(await screen.findByRole('heading', { name: /Sign up for/i })).toBeInTheDocument()

@@ -7,6 +7,8 @@ import { AccountSettings } from './screens/AccountSettings.jsx'
 import { CoordinatorActivities } from './screens/CoordinatorActivities.jsx'
 import { CoordinatorSignIn } from './screens/CoordinatorSignIn.jsx'
 import { CoordinatorTimetable } from './screens/CoordinatorTimetable.jsx'
+import { EditOrganisation } from './screens/EditOrganisation.jsx'
+import { EditProfile } from './screens/EditProfile.jsx'
 import { OrganisationHome } from './screens/OrganisationHome.jsx'
 import { RootRedirect } from './screens/RootRedirect.jsx'
 import { VolunteerActivities } from './screens/VolunteerActivities.jsx'
@@ -64,6 +66,7 @@ export function AppRoutes() {
       >
         <Route path="/volunteer/activities" element={<VolunteerActivities />} />
         <Route path="/volunteer/profile" element={<VolunteerProfile />} />
+        <Route path="/volunteer/profile/edit" element={<EditProfile />} />
         <Route path="/volunteer/timetable" element={<VolunteerTimetable />} />
       </Route>
       <Route
@@ -82,6 +85,7 @@ export function AppRoutes() {
         }
       >
         <Route path="/organisation" element={<OrganisationHome />} />
+        <Route path="/organisation/edit" element={<EditOrganisation />} />
         <Route path="/organisation/activities" element={<CoordinatorActivities />} />
         <Route path="/organisation/timetable" element={<CoordinatorTimetable />} />
       </Route>

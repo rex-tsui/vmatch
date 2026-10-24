@@ -1,9 +1,9 @@
-import { CalendarDays } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import profilePhoto from '../assets/profile-photo.png'
+import { useAuth } from '../auth/useAuth.js'
 import { PrimaryButton } from '../components/Fields.jsx'
 import { PageTitle } from '../components/PageTitle.jsx'
-import { profileDetails } from '../lib/accounts.js'
-import { useAuth } from '../auth/useAuth.js'
+import { dottedList, listItems } from '../lib/accounts.js'
 
 function Detail({ title, children }) {
   return (
@@ -14,7 +14,23 @@ function Detail({ title, children }) {
   )
 }
 
+function CauseTags({ items }) {
+  return (
+    <div className="flex flex-col gap-2.5">
+      <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">Causes of interest</h2>
+      <div className="flex flex-wrap gap-2">
+        {listItems(items).map((cause) => (
+          <span key={cause} className="rounded-full bg-[#F8F1EB] px-3 py-0.5 text-sm leading-5 text-[#9A5B3C]">
+            {cause}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function VolunteerProfile() {
+  const navigate = useNavigate()
   const { session } = useAuth()
 
   return (
@@ -34,36 +50,22 @@ export function VolunteerProfile() {
           <div className="min-w-0">
             <p className="text-sm text-[#6B7280]">Name</p>
             <p className="text-[28px] leading-[34px] font-bold break-words text-[#1F2937]">{session.fullName}</p>
-            <p className="text-sm text-[#0F766E]">{profileDetails.membership}</p>
+            {session.memberSince ? (
+              <p className="text-sm text-[#0F766E]">Member since {session.memberSince}</p>
+            ) : null}
           </div>
         </div>
         <section className="flex flex-col gap-5 rounded-xl bg-white p-5 shadow-sm">
-          <Detail title="About me">{profileDetails.about}</Detail>
-          <Detail title="Preferred districts">{profileDetails.districts}</Detail>
-          <div className="flex flex-col gap-2.5">
-            <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">Causes of interest</h2>
-            <div className="flex flex-wrap gap-2">
-              {profileDetails.causes.map((cause) => (
-                <span
-                  key={cause}
-                  className="rounded-full bg-[#F8F1EB] px-3 py-0.5 text-sm leading-5 text-[#9A5B3C]"
-                >
-                  {cause}
-                </span>
-              ))}
-            </div>
-          </div>
-          <Detail title="Skills & languages">{profileDetails.skills}</Detail>
-          <div className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">Availability</h2>
-            <p className="flex items-center gap-2 text-base leading-[22px] text-[#374151]">
-              <CalendarDays size={18} className="shrink-0 text-[#0F766E]" />
-              {profileDetails.availability}
-            </p>
-          </div>
-          <Detail title="Volunteering experience">{profileDetails.experience}</Detail>
+          <Detail title="About me">{session.about}</Detail>
+          <Detail title="Preferred districts">{dottedList(session.districts)}</Detail>
+          <CauseTags items={session.causes} />
+          <Detail title="Skills">{dottedList(session.skills)}</Detail>
+          <Detail title="Languages">{dottedList(session.languages)}</Detail>
+          <Detail title="Days">{dottedList(session.days)}</Detail>
+          <Detail title="Time of day">{dottedList(session.timeOfDay)}</Detail>
+          <Detail title="Volunteering experience">{session.experience}</Detail>
         </section>
-        <PrimaryButton>Edit profile</PrimaryButton>
+        <PrimaryButton onClick={() => navigate('/volunteer/profile/edit')}>Edit profile</PrimaryButton>
       </div>
     </>
   )

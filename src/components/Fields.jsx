@@ -15,6 +15,18 @@ export function TextField({ label, ...props }) {
   )
 }
 
+export function TextArea({ label, rows = 4, ...props }) {
+  const id = useId()
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-2">
+      <label htmlFor={id} className="text-[15px] font-semibold leading-[18px] text-[#374151]">
+        {label}
+      </label>
+      <textarea id={id} rows={rows} className={`${inputClass} resize-none`} {...props} />
+    </div>
+  )
+}
+
 export function PrimaryButton({ children, ...props }) {
   return (
     <button

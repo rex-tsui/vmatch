@@ -44,6 +44,16 @@ export function AuthProvider({ children, accounts }) {
         setSignedOut(true)
         setSession(null)
       },
+      async updateProfile(input) {
+        const next = await api.updateProfile(input)
+        setSession(next)
+        return next
+      },
+      async updateOrganisation(input) {
+        const next = await api.updateOrganisation(input)
+        setSession(next)
+        return next
+      },
       clearSignedOut() {
         setSignedOut(false)
       },

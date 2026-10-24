@@ -5,7 +5,7 @@ import { useAuth } from '../auth/useAuth.js'
 import { AppHeader } from '../components/AppHeader.jsx'
 import { PrimaryButton, TextField } from '../components/Fields.jsx'
 import { PhoneShell } from '../components/PhoneShell.jsx'
-import { homePath, signInPath, signUpPath } from '../lib/accounts.js'
+import { editPath, signInPath, signUpPath } from '../lib/accounts.js'
 
 function RoleFields({ open, children }) {
   return (
@@ -85,7 +85,7 @@ export function SignUpScreen({ role: roleProp }) {
         password,
         confirmPassword,
       })
-      navigate(homePath(session.role), { replace: true })
+      navigate(editPath(session.role), { replace: true })
     } catch (caught) {
       setError(caught.message)
     } finally {

@@ -3,28 +3,72 @@ const SESSION_KEY = 'vmatch.session'
 
 export const SAMPLE_PASSWORD = 'goodtogether'
 
-export const profileDetails = {
-  membership: 'Making good happen since 2024',
+const volunteerProfile = {
+  memberSince: 2024,
   districts: 'Sham Shui Po · Kowloon City',
-  about:
-    'I love bringing people together over food and helping our neighbourhood thrive.',
-  causes: ['Food security', 'Environment'],
-  skills: 'Food preparation · Cantonese · English',
-  availability: 'Saturday & Sunday mornings',
-  experience:
-    'Two years supporting community food drives and monthly neighbourhood clean-ups.',
+  causes: 'Food security · Environment',
+  skills: 'Food preparation',
+  languages: 'Cantonese · English',
+  days: 'Saturday · Sunday',
+  timeOfDay: 'Morning',
+  about: 'I love bringing people together over food and helping our neighbourhood thrive.',
+  experience: 'Two years supporting community food drives and monthly neighbourhood clean-ups.',
 }
 
-export const organisationDetails = {
-  tagline: 'Community-led · Since 2018',
-  about:
-    'We connect neighbours through food, greener spaces and everyday acts of care across Hong Kong.',
-  causes:
-    'Food security & environment. Supporting local families and older adults.',
+const organisationProfile = {
+  yearFounded: '2018',
+  organisationCauses: 'Food security · Environment',
+  community: 'Local families · Older adults',
   district: 'Sham Shui Po',
   address: '125 Lai Chi Kok Road, Hong Kong',
-  contactRole: 'Volunteer coordinator',
   phone: '+852 2788 1024',
+  contactEmail: 'hello@neighbourhood.hk',
+  organisationAbout:
+    'We connect neighbours through food, greener spaces and everyday acts of care across Hong Kong.',
+}
+
+function blankPage(role) {
+  return {
+    memberSince: role === 'volunteer' ? new Date().getFullYear() : null,
+    districts: '',
+    causes: '',
+    skills: '',
+    languages: '',
+    days: '',
+    timeOfDay: '',
+    about: '',
+    experience: '',
+    yearFounded: '',
+    organisationCauses: '',
+    community: '',
+    district: '',
+    address: '',
+    phone: '',
+    contactEmail: '',
+    organisationAbout: '',
+  }
+}
+
+export function listItems(value) {
+  return String(value ?? '')
+    .split(/[·,]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+export function commaList(value) {
+  return listItems(value).join(', ')
+}
+
+export function dottedList(value) {
+  return listItems(value).join(' · ')
+}
+
+function hydrate(account) {
+  return {
+    ...blankPage(account.role),
+    ...account,
+  }
 }
 
 export function seedAccounts() {
@@ -37,6 +81,7 @@ export function seedAccounts() {
       fullName: 'Maya Chan',
       organisationName: '',
       contactPerson: '',
+      ...volunteerProfile,
     },
     {
       id: 'coordinator-neighbourhood',
@@ -46,12 +91,17 @@ export function seedAccounts() {
       fullName: 'Alex Wong',
       organisationName: 'Neighbourhood Collective',
       contactPerson: 'Alex Wong',
+      ...organisationProfile,
     },
   ]
 }
 
 export function homePath(role) {
   return role === 'coordinator' ? '/organisation' : '/volunteer/profile'
+}
+
+export function editPath(role) {
+  return role === 'coordinator' ? '/organisation/edit' : '/volunteer/profile/edit'
 }
 
 export function timetablePath(role) {
@@ -71,13 +121,81 @@ export function signUpPath(role) {
 }
 
 function toSession(account) {
+  const page = hydrate(account)
   return {
-    id: account.id,
-    email: account.email,
-    role: account.role,
-    fullName: account.fullName,
-    organisationName: account.organisationName,
-    contactPerson: account.contactPerson,
+    id: page.id,
+    email: page.email,
+    role: page.role,
+    fullName: page.fullName,
+    organisationName: page.organisationName,
+    contactPerson: page.contactPerson,
+    memberSince: page.memberSince,
+    districts: page.districts,
+    causes: page.causes,
+    skills: page.skills,
+    languages: page.languages,
+    days: page.days,
+    timeOfDay: page.timeOfDay,
+    about: page.about,
+    experience: page.experience,
+    yearFounded: page.yearFounded,
+    organisationCauses: page.organisationCauses,
+    community: page.community,
+    district: page.district,
+    address: page.address,
+    phone: page.phone,
+    contactEmail: page.contactEmail,
+    organisationAbout: page.organisationAbout,
+  }
+}
+
+export function validateProfileUpdate(input) {
+  const fullName = input.fullName.trim()
+  if (!fullName) {
+    throw new Error('Enter your full name.')
+  }
+  return {
+    fullName,
+    districts: dottedList(input.districts),
+    causes: dottedList(input.causes),
+    skills: dottedList(input.skills),
+    languages: dottedList(input.languages),
+    days: dottedList(input.days),
+    timeOfDay: dottedList(input.timeOfDay),
+    about: input.about.trim(),
+    experience: input.experience.trim(),
+  }
+}
+
+export function validateOrganisationUpdate(input) {
+  const organisationName = input.organisationName.trim()
+  const contactPerson = input.contactPerson.trim()
+  const yearFounded = input.yearFounded.trim()
+  const contactEmail = input.contactEmail.trim()
+  if (!organisationName) {
+    throw new Error('Enter the organization name.')
+  }
+  if (!contactPerson) {
+    throw new Error('Enter the contact person.')
+  }
+  if (yearFounded && !/^\d{4}$/.test(yearFounded)) {
+    throw new Error('Enter a four-digit year.')
+  }
+  if (contactEmail && !contactEmail.includes('@')) {
+    throw new Error('Enter a valid email.')
+  }
+  return {
+    organisationName,
+    contactPerson,
+    fullName: contactPerson,
+    yearFounded,
+    organisationCauses: dottedList(input.organisationCauses),
+    community: dottedList(input.community),
+    district: input.district.trim(),
+    address: input.address.trim(),
+    phone: input.phone.trim(),
+    contactEmail,
+    organisationAbout: input.organisationAbout.trim(),
   }
 }
 
@@ -150,6 +268,7 @@ export function createLocalAccounts(storage) {
         throw new Error('An account with this email already exists.')
       }
       const account = {
+        ...blankPage(input.role),
         id: crypto.randomUUID(),
         email,
         password: input.password,
@@ -157,6 +276,7 @@ export function createLocalAccounts(storage) {
         fullName: input.role === 'volunteer' ? input.fullName.trim() : input.contactPerson.trim(),
         organisationName: input.role === 'coordinator' ? input.organisationName.trim() : '',
         contactPerson: input.role === 'coordinator' ? input.contactPerson.trim() : '',
+        contactEmail: input.role === 'coordinator' ? email : '',
       }
       accounts = [...accounts, account]
       persist()
@@ -167,6 +287,24 @@ export function createLocalAccounts(storage) {
     async signOut() {
       sessionId = null
       storage.removeItem(SESSION_KEY)
+    },
+    async updateProfile(input) {
+      const account = accounts.find((item) => item.id === sessionId)
+      if (!account || account.role !== 'volunteer') {
+        throw new Error('You can update only your own page.')
+      }
+      Object.assign(account, validateProfileUpdate(input))
+      persist()
+      return toSession(account)
+    },
+    async updateOrganisation(input) {
+      const account = accounts.find((item) => item.id === sessionId)
+      if (!account || account.role !== 'coordinator') {
+        throw new Error('You can update only your own page.')
+      }
+      Object.assign(account, validateOrganisationUpdate(input))
+      persist()
+      return toSession(account)
     },
   }
 }

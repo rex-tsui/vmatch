@@ -4,7 +4,7 @@ Follow `docs/design-plan.md` for scope, wording, roles, screen names, sprints, c
 
 ## Current work
 
-Build Sprint 1 only. Use the screens, goal, and demo written for that sprint in `docs/design-plan.md`. Change this section when the sprint changes.
+Build Sprint 2 only. Use the screens, goal, and demo written for that sprint in `docs/design-plan.md`. Leave photo and logo upload out. Change this section when the sprint changes.
 
 ## How to build
 

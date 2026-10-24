@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { homePath, signInPath } from '../lib/accounts.js'
 import { useAuth } from './useAuth.js'
@@ -19,15 +19,19 @@ export function RequireRole({ role, children }) {
 
 export function GuestOnly({ children }) {
   const { session, loading, clearSignedOut } = useAuth()
+  const [arrivedSignedIn, setArrivedSignedIn] = useState(null)
   useEffect(() => {
     if (!loading && !session) {
       clearSignedOut()
     }
   }, [loading, session, clearSignedOut])
-  if (loading) {
+  if (!loading && arrivedSignedIn === null) {
+    setArrivedSignedIn(Boolean(session))
+  }
+  if (loading || arrivedSignedIn === null) {
     return null
   }
-  if (session) {
+  if (arrivedSignedIn && session) {
     return <Navigate to={homePath(session.role)} replace />
   }
   return children

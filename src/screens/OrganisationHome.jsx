@@ -1,8 +1,9 @@
+import { useNavigate } from 'react-router-dom'
 import organisationLogo from '../assets/organisation-logo.png'
 import { useAuth } from '../auth/useAuth.js'
 import { PrimaryButton } from '../components/Fields.jsx'
 import { PageTitle } from '../components/PageTitle.jsx'
-import { organisationDetails } from '../lib/accounts.js'
+import { dottedList, listItems } from '../lib/accounts.js'
 
 function Detail({ title, children }) {
   return (
@@ -14,7 +15,9 @@ function Detail({ title, children }) {
 }
 
 export function OrganisationHome() {
+  const navigate = useNavigate()
   const { session } = useAuth()
+  const email = session.contactEmail || session.email
 
   return (
     <>
@@ -35,27 +38,36 @@ export function OrganisationHome() {
             <p className="text-[28px] leading-[34px] font-bold break-words text-[#1F2937]">
               {session.organisationName}
             </p>
+            {session.yearFounded ? (
+              <p className="text-sm text-[#0F766E]">Since {session.yearFounded}</p>
+            ) : null}
           </div>
         </div>
-        <span className="w-fit rounded-full bg-[#F0FDFA] px-3 py-0.5 text-sm leading-5 text-[#115E59]">
-          {organisationDetails.tagline}
-        </span>
         <section className="flex flex-col gap-5 rounded-xl bg-white p-5 shadow-sm">
-          <Detail title="About the organization">{organisationDetails.about}</Detail>
-          <Detail title="Causes & community served">{organisationDetails.causes}</Detail>
-          <Detail title="District & address">
-            <p>{organisationDetails.district}</p>
-            <p>{organisationDetails.address}</p>
-          </Detail>
-          <Detail title="Contact person">
-            {session.contactPerson} · {organisationDetails.contactRole}
-          </Detail>
+          <Detail title="About the organization">{session.organisationAbout}</Detail>
+          <div className="flex flex-col gap-2.5">
+            <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">Causes</h2>
+            <div className="flex flex-wrap gap-2">
+              {listItems(session.organisationCauses).map((cause) => (
+                <span
+                  key={cause}
+                  className="rounded-full bg-[#F8F1EB] px-3 py-0.5 text-sm leading-5 text-[#9A5B3C]"
+                >
+                  {cause}
+                </span>
+              ))}
+            </div>
+          </div>
+          <Detail title="Community served">{dottedList(session.community)}</Detail>
+          <Detail title="District">{session.district}</Detail>
+          <Detail title="Address">{session.address}</Detail>
+          <Detail title="Contact person">{session.contactPerson}</Detail>
           <Detail title="Email & phone">
-            <p className="break-words">{session.email}</p>
-            <p>{organisationDetails.phone}</p>
+            <p className="break-words">{email}</p>
+            <p>{session.phone}</p>
           </Detail>
         </section>
-        <PrimaryButton>Edit organization</PrimaryButton>
+        <PrimaryButton onClick={() => navigate('/organisation/edit')}>Edit organization</PrimaryButton>
       </div>
     </>
   )
