@@ -1,0 +1,43 @@
+[sqlfluff]
+dialect = postgres
+templater = raw
+
+# ------------------------------------------------------------
+# Indentation
+# ------------------------------------------------------------
+[sqlfluff:indentation]
+indent_unit = space
+tab_space_size = 4
+
+# ------------------------------------------------------------
+# Keyword capitalisation (for example SELECT, FROM, WHERE)
+# ------------------------------------------------------------
+[sqlfluff:rules:capitalisation.keywords]
+# Allowed values: upper, lower, consistent, capitalise
+capitalisation_policy = upper
+
+# ------------------------------------------------------------
+# Identifier capitalisation (table and column names stay lowercase)
+# ------------------------------------------------------------
+[sqlfluff:rules:capitalisation.identifiers]
+# Allowed values: upper, lower, consistent
+capitalisation_policy = lower
+extended_capitalisation_policy = lower
+
+# ------------------------------------------------------------
+# Function capitalisation (for example COALESCE, NOW)
+# ------------------------------------------------------------
+[sqlfluff:rules:capitalisation.functions]
+capitalisation_policy = upper
+
+# ------------------------------------------------------------
+# Literal capitalisation (for example NULL, TRUE, FALSE)
+# ------------------------------------------------------------
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = upper
+
+# ------------------------------------------------------------
+# Data type capitalisation (for example INT, VARCHAR)
+# ------------------------------------------------------------
+[sqlfluff:rules:capitalisation.types]
+capitalisation_policy = upper

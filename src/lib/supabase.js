@@ -18,28 +18,28 @@ function sessionFromProfile(user, profile, organisation) {
   return {
     id: user.id,
     email: profile?.email ?? user.email,
-    role: profile?.role,
+    role: profile?.profile_role,
     fullName: profile?.full_name ?? '',
-    organisationName: organisation?.name ?? '',
+    organisationName: organisation?.organisation_name ?? '',
     contactPerson: organisation?.contact_person ?? '',
   }
 }
 
 async function loadProfile(client, user) {
   const { data: profile, error } = await client
-    .from('profiles')
-    .select('role, full_name, email')
-    .eq('id', user.id)
+    .from('profile')
+    .select('profile_role, full_name, email')
+    .eq('profile_id', user.id)
     .single()
   if (error) {
     throw new Error('This account has no profile yet.')
   }
   let organisation = null
-  if (profile.role === 'coordinator') {
+  if (profile.profile_role === 'coordinator') {
     const { data } = await client
-      .from('organisations')
-      .select('name, contact_person')
-      .eq('coordinator_id', user.id)
+      .from('organisation')
+      .select('organisation_name, contact_person')
+      .eq('profile_id', user.id)
       .single()
     organisation = data
   }
