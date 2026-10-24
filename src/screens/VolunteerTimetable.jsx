@@ -26,7 +26,7 @@ function MonthCalendar() {
   return (
     <section aria-label="May 2025" className="rounded-xl bg-white px-3 py-4 shadow-sm">
       <div className="flex items-center justify-between">
-        <SectionHeading>May 2025</SectionHeading>
+        <SectionHeading>Ma 2025</SectionHeading>
         <div className="flex gap-2">
           <button
             type="button"
