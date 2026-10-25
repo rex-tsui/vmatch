@@ -9,7 +9,7 @@ import treesPhoto from '../assets/home-trees.jpg'
 import katyFullerAvatar from '../assets/katy-fuller.jpg'
 import ollySchroederAvatar from '../assets/olly-schroeder.jpg'
 import { AppHeader, RoleTag } from '../components/AppHeader.jsx'
-import { PrimaryButton, SecondaryButton } from '../components/Fields.jsx'
+import { PrimaryButton } from '../components/Fields.jsx'
 import { LocationLine } from '../components/LocationLine.jsx'
 import { PhoneShell } from '../components/PhoneShell.jsx'
 import { signInPath, signUpPath } from '../lib/accounts.js'
@@ -160,8 +160,21 @@ export function HomeScreen() {
           }
         />
       }
+      footer={
+        <div className="border-t border-[#E5E7EB] bg-white px-6 pt-4 pb-[env(safe-area-inset-bottom)]">
+          <div className="flex flex-col gap-3 pb-4">
+            <PrimaryButton onClick={() => navigate(signInPath())}>Sign in</PrimaryButton>
+            <p className="text-center text-sm leading-5 text-[#6B7280]">
+              New here?{' '}
+              <Link to={signUpPath('volunteer')} className="font-semibold text-[#0F766E]">
+                Create an account
+              </Link>
+            </p>
+          </div>
+        </div>
+      }
     >
-      <div className="flex flex-col gap-5 px-6 pt-6 pb-8">
+      <div className="flex flex-col gap-5 px-6 pt-6 pb-6">
         <section className="flex flex-col gap-6">
           <div className="h-[248px] overflow-hidden rounded-2xl">
             <img
@@ -248,13 +261,9 @@ export function HomeScreen() {
           </div>
         </section>
 
-        <div className="flex flex-col gap-3">
-          <PrimaryButton onClick={() => navigate(signInPath())}>Sign in</PrimaryButton>
-          <SecondaryButton onClick={() => navigate(signUpPath('volunteer'))}>Create an account</SecondaryButton>
-          <p className="text-center text-sm leading-5 text-[#6B7280]">
-            One community for volunteers & coordinators.
-          </p>
-        </div>
+        <p className="text-center text-sm leading-5 text-[#6B7280]">
+          One community for volunteers & coordinators.
+        </p>
       </div>
     </PhoneShell>
   )

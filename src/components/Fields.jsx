@@ -28,11 +28,11 @@ export function TextArea({ label, rows = 4, ...props }) {
   )
 }
 
-export function PrimaryButton({ children, ...props }) {
+export function PrimaryButton({ children, className = '', ...props }) {
   return (
     <button
       type="button"
-      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-4 py-3.5 text-base leading-[22px] font-semibold text-white disabled:opacity-60"
+      className={`inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-4 py-3.5 text-base leading-[22px] font-semibold text-white disabled:opacity-60 ${className}`}
       {...props}
     >
       {children}
@@ -40,11 +40,11 @@ export function PrimaryButton({ children, ...props }) {
   )
 }
 
-export function SecondaryButton({ children, ...props }) {
+export function SecondaryButton({ children, className = '', ...props }) {
   return (
     <button
       type="button"
-      className="w-full rounded-lg border border-[#D1D5DB] bg-white px-4 py-3.5 text-base leading-[22px] text-[#1F2937]"
+      className={`inline-flex w-full items-center justify-center rounded-lg border border-[#D1D5DB] bg-white px-4 py-3.5 text-base leading-[22px] text-[#1F2937] ${className}`}
       {...props}
     >
       {children}
