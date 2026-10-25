@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { storyIndexAfterSwipe, storySlot } from './storyReel.js'
+import { storyIndexAfterSwipe, storySlot, storyTranslateClass } from './storyReel.js'
 
 describe('storyReel', () => {
   it('places current, next, and previous slots for three stories', () => {
@@ -17,5 +17,11 @@ describe('storyReel', () => {
     expect(storyIndexAfterSwipe(0, -50, 3)).toBe(1)
     expect(storyIndexAfterSwipe(1, 50, 3)).toBe(0)
     expect(storyIndexAfterSwipe(1, -10, 3)).toBe(1)
+  })
+
+  it('maps slide slots to translate utilities', () => {
+    expect(storyTranslateClass(0, false)).toContain('translate-x-0')
+    expect(storyTranslateClass(1, false)).toContain('translate-x-full')
+    expect(storyTranslateClass(-1, true)).toContain('transition-none')
   })
 })

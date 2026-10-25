@@ -40,32 +40,46 @@ function CommunityVoiceCard({ quote, name, role, organisation, avatar }) {
 }
 
 function CommunityStories({ voices }) {
-  const { placement, swipeHandlers } = useStoryReel(voices.length)
+  const { index, select, placement, swipeHandlers } = useStoryReel(voices.length)
 
   return (
     <div className="flex flex-col gap-1">
       <div
-        className="story-viewport grid touch-pan-y"
+        className="grid overflow-hidden pb-2 -mb-1 touch-pan-y"
         aria-live="polite"
-        role="group"
-        aria-label="Community stories"
         tabIndex={0}
         {...swipeHandlers}
       >
         {voices.map((voice, voiceIndex) => {
-          const { translatePercent, hidden, visible, instant } = placement(voiceIndex)
+          const { translateClass, hidden, visible } = placement(voiceIndex)
           return (
             <div
               key={voice.id}
-              className={`story-card col-start-1 row-start-1 ${instant ? 'story-card-instant' : ''}`}
-              style={{
-                transform: `translateX(${translatePercent}%)`,
-                visibility: hidden ? 'hidden' : 'visible',
-              }}
+              className={`col-start-1 row-start-1 ${translateClass}`}
+              style={{ visibility: hidden ? 'hidden' : 'visible' }}
               aria-hidden={visible ? undefined : true}
             >
               <CommunityVoiceCard {...voice} />
             </div>
+          )
+        })}
+      </div>
+      <div className="flex justify-center" role="group" aria-label="Community stories">
+        {voices.map((voice, voiceIndex) => {
+          const selected = voiceIndex === index
+          return (
+            <button
+              key={voice.id}
+              type="button"
+              aria-current={selected ? 'true' : undefined}
+              aria-label={`Show ${voice.name}'s story`}
+              onClick={() => select(voiceIndex)}
+              className="inline-flex size-11 items-center justify-center"
+            >
+              <span
+                className={`h-2 rounded-full ${selected ? 'w-6 bg-[#0F766E]' : 'w-2 bg-[#D1D5DB]'}`}
+              />
+            </button>
           )
         })}
       </div>

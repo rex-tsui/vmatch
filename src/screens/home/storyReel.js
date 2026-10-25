@@ -1,6 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-
-export const storyIntervalMs = 7000
+import { useCallback, useRef, useState } from 'react'
 
 export function prefersReducedMotion() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false
@@ -23,6 +21,22 @@ export function storyIndexAfterSwipe(current, deltaX, count, threshold = 40) {
 
 const swipeThresholdPx = 40
 
+const storySlideMotion =
+  'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
+
+export function storyTranslateClass(slot, instant) {
+  const motion = instant ? 'transition-none' : storySlideMotion
+  const translate =
+    slot === -1
+      ? '-translate-x-full'
+      : slot === 0
+        ? 'translate-x-0'
+        : slot === 1
+          ? 'translate-x-full'
+          : '-translate-x-[200%]'
+  return `${motion} ${translate}`
+}
+
 function storyPlacement(voiceIndex, current, previous, count) {
   const slot = storySlot(voiceIndex, current, count)
   const prevSlot = storySlot(voiceIndex, previous, count)
@@ -31,10 +45,9 @@ function storyPlacement(voiceIndex, current, previous, count) {
   const instant = prefersReducedMotion() || jumped || crossedEdge
   return {
     slot,
-    translatePercent: (slot ?? -2) * 100,
+    translateClass: storyTranslateClass(slot, instant),
     hidden: slot == null,
     visible: slot === 0,
-    instant,
   }
 }
 
@@ -54,14 +67,6 @@ export function useStoryReel(count) {
     (voiceIndex) => storyPlacement(voiceIndex, index, previousIndex, count),
     [index, previousIndex, count],
   )
-
-  useEffect(() => {
-    if (prefersReducedMotion() || count < 2) return undefined
-    const id = window.setInterval(() => {
-      select((indexRef.current + 1) % count)
-    }, storyIntervalMs)
-    return () => window.clearInterval(id)
-  }, [count, select])
 
   const step = useCallback(
     (delta) => {

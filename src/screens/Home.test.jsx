@@ -1,6 +1,6 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '../App.jsx'
 import { AuthProvider } from '../auth/AuthContext.jsx'
 import { createLocalAccounts } from '../lib/accounts.js'
@@ -70,32 +70,14 @@ describe('home screen', () => {
     expect(within(community).getAllByRole('presentation')).toHaveLength(1)
     expect(within(community).getAllByRole('presentation', { hidden: true })).toHaveLength(3)
 
-    const stories = within(community).getByRole('group', { name: 'Community stories' })
-    fireEvent.pointerDown(stories, { clientX: 200, pointerId: 1, pointerType: 'touch' })
-    fireEvent.pointerUp(stories, { clientX: 120, pointerId: 1, pointerType: 'touch' })
+    fireEvent.click(within(community).getByRole('button', { name: "Show Alex Wong's story" }))
     expect(visibleStory(community, 'Alex Wong')).toBeTruthy()
     expect(visibleStory(community, 'Elena Ho')).toBeUndefined()
-  })
 
-  it('keeps advancing community stories on a timer', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    try {
-      renderAt('/')
-      expect(await screen.findByRole('heading', { name: 'Small actions, brighter shores' })).toBeInTheDocument()
-      const community = screen.getByRole('region', { name: 'From the community' })
-      const stories = within(community).getByRole('group', { name: 'Community stories' })
-      act(() => {
-        vi.advanceTimersByTime(7000)
-      })
-      expect(visibleStory(community, 'Alex Wong')).toBeTruthy()
-      fireEvent.mouseEnter(stories)
-      act(() => {
-        vi.advanceTimersByTime(7000)
-      })
-      expect(visibleStory(community, 'Maya Chan')).toBeTruthy()
-    } finally {
-      vi.useRealTimers()
-    }
+    const reel = community.querySelector('[aria-live="polite"]')
+    fireEvent.pointerDown(reel, { clientX: 200, pointerId: 1, pointerType: 'touch' })
+    fireEvent.pointerUp(reel, { clientX: 120, pointerId: 1, pointerType: 'touch' })
+    expect(visibleStory(community, 'Maya Chan')).toBeTruthy()
   })
 
   it('filters activities and opens sign-in', async () => {

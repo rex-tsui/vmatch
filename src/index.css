@@ -91,25 +91,10 @@ textarea,
   pointer-events: none;
 }
 
-.story-viewport {
-  overflow: hidden;
-  padding-bottom: 8px;
-  margin-bottom: -4px;
-}
-
-.story-card {
-  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.story-card-instant {
-  transition: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .nav-tabs,
   .signup-step-track,
-  .signup-step-panel,
-  .story-card {
+  .signup-step-panel {
     transition: none;
   }
 }
