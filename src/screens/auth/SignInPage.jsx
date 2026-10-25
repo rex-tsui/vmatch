@@ -30,35 +30,39 @@ export function SignInPage() {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-6 px-6 py-6">
-      <div className="h-[210px] w-full overflow-hidden rounded-2xl">
-        <img
-          src={volunteersTogether}
-          alt="Volunteers together in a community garden"
-          className="size-full object-cover"
-        />
-      </div>
-      <h1 className="text-base leading-[22px] text-[#6B7280]">Sign in to find your next way to give back.</h1>
       <div className="flex flex-col gap-4">
-        <TextField
-          label="Email"
-          type="email"
-          autoComplete="email"
-          placeholder="maya.chan@email.com"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-        />
-        <div className="flex flex-col gap-2">
+        <div className="h-[210px] w-full overflow-hidden rounded-2xl">
+          <img
+            src={volunteersTogether}
+            alt="Volunteers together in a community garden"
+            className="size-full object-cover"
+          />
+        </div>
+        <h1 className="text-lg leading-6 font-bold text-[#1F2937]">
+          Sign in to find your next way to give back.
+        </h1>
+        <div className="flex flex-col gap-4">
           <TextField
-            label="Password"
-            type="password"
-            autoComplete="current-password"
-            placeholder="••••••••••••"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            label="Email"
+            type="email"
+            autoComplete="email"
+            placeholder="maya.chan@email.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
             required
           />
-          <p className="text-right text-[15px] font-semibold leading-[18px] text-[#0F766E]">Forgot password?</p>
+          <div className="flex flex-col gap-2">
+            <TextField
+              label="Password"
+              type="password"
+              autoComplete="current-password"
+              placeholder="••••••••••••"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+            <p className="text-right text-[15px] font-semibold leading-[18px] text-[#0F766E]">Forgot password?</p>
+          </div>
         </div>
       </div>
       {error ? <p className="text-base leading-[22px] text-[#B91C1C]">{error}</p> : null}
