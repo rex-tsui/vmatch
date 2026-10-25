@@ -3,17 +3,9 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.js'
 import { AppHeader } from '../components/AppHeader.jsx'
-import { PrimaryButton, TextField } from '../components/Fields.jsx'
+import { PrimaryButton, SecondaryButton, TextField } from '../components/Fields.jsx'
 import { PhoneShell } from '../components/PhoneShell.jsx'
 import { editPath, signInPath, signUpPath } from '../lib/accounts.js'
-
-function RoleFields({ open, children }) {
-  return (
-    <div data-open={open ? '' : undefined} inert={open ? undefined : true} className="role-fields">
-      <div className="overflow-hidden">{children}</div>
-    </div>
-  )
-}
 
 function RoleCard({ selected, icon, label, description, onSelect }) {
   const Glyph = icon
@@ -49,6 +41,8 @@ export function SignUpScreen({ role: roleProp }) {
   const location = useLocation()
   const draft = location.state ?? {}
   const { signUp } = useAuth()
+  const [step, setStep] = useState(1)
+  const [slideDirection, setSlideDirection] = useState('forward')
   const [fullName, setFullName] = useState(draft.fullName ?? '')
   const [organisationName, setOrganisationName] = useState(draft.organisationName ?? '')
   const [contactPerson, setContactPerson] = useState(draft.contactPerson ?? '')
@@ -69,6 +63,17 @@ export function SignUpScreen({ role: roleProp }) {
     navigate(signUpPath(nextRole), {
       state: { fullName, organisationName, contactPerson, email, password, confirmPassword },
     })
+  }
+
+  function goToDetails() {
+    setSlideDirection('forward')
+    setStep(2)
+  }
+
+  function goToRole() {
+    setSlideDirection('back')
+    setStep(1)
+    setError('')
   }
 
   async function onSubmit(event) {
@@ -110,106 +115,129 @@ export function SignUpScreen({ role: roleProp }) {
         />
       }
     >
-      <form onSubmit={onSubmit} className="flex flex-col gap-6 px-6 py-6">
-        <div className="flex flex-col gap-2">
-          <h1 className="font-[family-name:var(--font-display)] text-[36px] leading-[42px] font-bold text-[#1F2937]">
-            Sign up for
-            <br />
-            something good.
-          </h1>
-          <p className="text-base leading-[22px] text-[#6B7280]">Join your neighbours. Make a difference.</p>
-        </div>
-        <div className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">Choose your role</h2>
-          <div className="flex gap-3">
-            <RoleCard
-              selected={role === 'volunteer'}
-              icon={HandHeart}
-              label="Volunteer"
-              description="I want to lend a hand."
-              onSelect={() => chooseRole('volunteer')}
-            />
-            <RoleCard
-              selected={role === 'coordinator'}
-              icon={Building2}
-              label="Coordinator"
-              description="I organise activities."
-              onSelect={() => chooseRole('coordinator')}
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-4">
-          <div>
-            <RoleFields open={role === 'volunteer'}>
-              <TextField
-                label="Full name"
-                autoComplete="name"
-                placeholder="Maya Chan"
-                value={fullName}
-                onChange={(event) => setFullName(event.target.value)}
-                disabled={role !== 'volunteer'}
-                required
-              />
-            </RoleFields>
-            <RoleFields open={role === 'coordinator'}>
+      <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col px-6 py-6">
+        <div className="signup-step-viewport min-h-0 flex-1">
+          <div
+            className="signup-step-track"
+            data-step={step}
+            data-direction={slideDirection}
+          >
+            <div
+              className="signup-step-panel flex flex-col gap-6"
+              aria-hidden={step !== 1}
+              inert={step !== 1}
+            >
+              <div className="flex flex-col gap-2">
+                <h1 className="font-[family-name:var(--font-display)] text-[36px] leading-[42px] font-bold text-[#1F2937]">
+                  Sign up for
+                  <br />
+                  something good.
+                </h1>
+                <p className="text-base leading-[22px] text-[#6B7280]">Join your neighbours. Make a difference.</p>
+              </div>
+              <div className="flex flex-col gap-3">
+                <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">Choose your role</h2>
+                <div className="flex gap-3">
+                  <RoleCard
+                    selected={role === 'volunteer'}
+                    icon={HandHeart}
+                    label="Volunteer"
+                    description="I want to lend a hand."
+                    onSelect={() => chooseRole('volunteer')}
+                  />
+                  <RoleCard
+                    selected={role === 'coordinator'}
+                    icon={Building2}
+                    label="Coordinator"
+                    description="I organise activities."
+                    onSelect={() => chooseRole('coordinator')}
+                  />
+                </div>
+              </div>
+              <PrimaryButton type="button" onClick={goToDetails}>
+                Continue
+              </PrimaryButton>
+            </div>
+
+            <div
+              className="signup-step-panel flex flex-col gap-6"
+              aria-hidden={step !== 2}
+              inert={step !== 2}
+            >
               <div className="flex flex-col gap-4">
+                {role === 'volunteer' ? (
+                  <TextField
+                    label="Full name"
+                    autoComplete="name"
+                    placeholder="Maya Chan"
+                    value={fullName}
+                    onChange={(event) => setFullName(event.target.value)}
+                    required
+                  />
+                ) : (
+                  <>
+                    <TextField
+                      label="Organization name"
+                      placeholder="Neighbourhood Collective"
+                      value={organisationName}
+                      onChange={(event) => setOrganisationName(event.target.value)}
+                      required
+                    />
+                    <TextField
+                      label="Contact person"
+                      autoComplete="name"
+                      placeholder="Alex Wong"
+                      value={contactPerson}
+                      onChange={(event) => setContactPerson(event.target.value)}
+                      required
+                    />
+                  </>
+                )}
                 <TextField
-                  label="Organization name"
-                  placeholder="Neighbourhood Collective"
-                  value={organisationName}
-                  onChange={(event) => setOrganisationName(event.target.value)}
-                  disabled={role !== 'coordinator'}
+                  label="Email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder={role === 'coordinator' ? 'hello@neighbourhood.hk' : 'maya.chan@email.com'}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
                   required
                 />
                 <TextField
-                  label="Contact person"
-                  autoComplete="name"
-                  placeholder="Alex Wong"
-                  value={contactPerson}
-                  onChange={(event) => setContactPerson(event.target.value)}
-                  disabled={role !== 'coordinator'}
+                  label="Password"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="••••••••••••"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                />
+                <TextField
+                  label="Confirm password"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="••••••••••••"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
                   required
                 />
               </div>
-            </RoleFields>
+              {error ? <p className="text-base leading-[22px] text-[#B91C1C]">{error}</p> : null}
+              <div className="flex flex-col gap-3">
+                <PrimaryButton type="submit" disabled={pending}>
+                  Create account
+                </PrimaryButton>
+                <SecondaryButton type="button" onClick={goToRole}>
+                  Back
+                </SecondaryButton>
+              </div>
+              <p className="text-center text-sm leading-5 text-[#6B7280]">
+                By joining, you agree to our Terms of service
+                <br />
+                and Privacy policy.
+              </p>
+            </div>
           </div>
-          <TextField
-            label="Email"
-            type="email"
-            autoComplete="email"
-            placeholder={role === 'coordinator' ? 'hello@neighbourhood.hk' : 'maya.chan@email.com'}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
-          <TextField
-            label="Password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="••••••••••••"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-          />
-          <TextField
-            label="Confirm password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="••••••••••••"
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-            required
-          />
         </div>
-        {error ? <p className="text-base leading-[22px] text-[#B91C1C]">{error}</p> : null}
-        <PrimaryButton type="submit" disabled={pending}>
-          Create account
-        </PrimaryButton>
-        <p className="text-center text-sm leading-5 text-[#6B7280]">
-          By joining, you agree to our Terms of service
-          <br />
-          and Privacy policy.
-        </p>
       </form>
     </PhoneShell>
   )

@@ -77,6 +77,7 @@ describe('edit your page', () => {
 
   it('opens Edit profile after a volunteer creates an account', async () => {
     renderAt('/volunteer/sign-up')
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
     fireEvent.change(await screen.findByLabelText('Full name'), { target: { value: 'Sam Lee' } })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sam.lee@email.com' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'goodtogether' } })
@@ -89,6 +90,7 @@ describe('edit your page', () => {
 
   it('opens Edit organization after a coordinator creates an account', async () => {
     renderAt('/coordinator/sign-up')
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
     fireEvent.change(await screen.findByLabelText('Organization name'), { target: { value: 'Harbour Helpers' } })
     fireEvent.change(screen.getByLabelText('Contact person'), { target: { value: 'Sam Lee' } })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sam@harbour.hk' } })

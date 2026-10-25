@@ -61,17 +61,21 @@ describe('role guard', () => {
 
   it('swaps the role fields when the other role is chosen', async () => {
     renderAt('/volunteer/sign-up')
-    const name = await screen.findByLabelText('Full name')
-    fireEvent.change(name, { target: { value: 'Maya Chan' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Maya Chan' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     fireEvent.click(screen.getByRole('button', { name: /Coordinator/ }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/coordinator/sign-up')
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     expect(await screen.findByLabelText('Organization name')).toBeEnabled()
     expect(screen.getByLabelText('Contact person')).toBeEnabled()
-    expect(screen.getByLabelText('Full name')).toBeDisabled()
-    expect(screen.getByTestId('location')).toHaveTextContent('/coordinator/sign-up')
+    expect(screen.queryByLabelText('Full name')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     fireEvent.click(screen.getByRole('button', { name: /Volunteer/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     expect(screen.getByLabelText('Full name')).toBeEnabled()
     expect(screen.getByLabelText('Full name')).toHaveValue('Maya Chan')
-    expect(screen.getByLabelText('Organization name')).toBeDisabled()
+    expect(screen.queryByLabelText('Organization name')).not.toBeInTheDocument()
   })
 
   it('keeps a volunteer on My profile', async () => {
