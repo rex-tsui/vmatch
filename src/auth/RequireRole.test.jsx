@@ -59,6 +59,16 @@ describe('role guard', () => {
     expect(screen.getByText('Vmatch')).toBeInTheDocument()
   })
 
+  it('returns to sign-in from the header on sign-up', async () => {
+    renderAt('/volunteer/sign-up')
+    expect(await screen.findByRole('heading', { name: /Sign up for/i })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Sign in' }))
+    expect(
+      await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/sign-in')
+  })
+
   it('swaps the role fields when the other role is chosen', async () => {
     renderAt('/volunteer/sign-up')
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
@@ -104,7 +114,7 @@ describe('role guard', () => {
     expect(
       await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
     ).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/volunteer/sign-in')
+    expect(screen.getByTestId('location')).toHaveTextContent('/sign-in')
   })
 
   it('signs a coordinator out to volunteer sign-in', async () => {
@@ -114,7 +124,7 @@ describe('role guard', () => {
     expect(
       await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
     ).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/volunteer/sign-in')
+    expect(screen.getByTestId('location')).toHaveTextContent('/sign-in')
   })
 
   it('shows the organization delete label for a coordinator', async () => {

@@ -3,36 +3,38 @@
 -- member_since is set when the account is created. The owner cannot change it.
 -- A blank contact_email means the organization page shows the sign-in email.
 
-alter table public.profile
-    add column member_since integer not null default extract(year from current_date)::integer,
-    add column districts text not null default '',
-    add column causes text not null default '',
-    add column skills text not null default '',
-    add column languages text not null default '',
-    add column days text not null default '',
-    add column time_of_day text not null default '',
-    add column about text not null default '',
-    add column experience text not null default '';
+ALTER TABLE public.profile
+ADD COLUMN member_since integer NOT NULL DEFAULT extract(
+    YEAR FROM current_date
+)::integer,
+ADD COLUMN districts text NOT NULL DEFAULT '',
+ADD COLUMN causes text NOT NULL DEFAULT '',
+ADD COLUMN skills text NOT NULL DEFAULT '',
+ADD COLUMN languages text NOT NULL DEFAULT '',
+ADD COLUMN days text NOT NULL DEFAULT '',
+ADD COLUMN time_of_day text NOT NULL DEFAULT '',
+ADD COLUMN about text NOT NULL DEFAULT '',
+ADD COLUMN experience text NOT NULL DEFAULT '';
 
-alter table public.profile
-    add constraint profile_member_since_range
-    check (member_since between 2000 and 2100);
+ALTER TABLE public.profile
+ADD CONSTRAINT profile_member_since_range
+CHECK (member_since BETWEEN 2000 AND 2100);
 
-alter table public.organisation
-    add column year_founded integer,
-    add column causes text not null default '',
-    add column community text not null default '',
-    add column district text not null default '',
-    add column address text not null default '',
-    add column phone text not null default '',
-    add column contact_email text not null default '',
-    add column about text not null default '';
+ALTER TABLE public.organisation
+ADD COLUMN year_founded integer,
+ADD COLUMN causes text NOT NULL DEFAULT '',
+ADD COLUMN community text NOT NULL DEFAULT '',
+ADD COLUMN district text NOT NULL DEFAULT '',
+ADD COLUMN address text NOT NULL DEFAULT '',
+ADD COLUMN phone text NOT NULL DEFAULT '',
+ADD COLUMN contact_email text NOT NULL DEFAULT '',
+ADD COLUMN about text NOT NULL DEFAULT '';
 
-alter table public.organisation
-    add constraint organisation_year_founded_range
-    check (year_founded is null or year_founded between 1800 and 2100);
+ALTER TABLE public.organisation
+ADD CONSTRAINT organisation_year_founded_range
+CHECK (year_founded IS NULL OR year_founded BETWEEN 1800 AND 2100);
 
-grant update (
+GRANT UPDATE (
     districts,
     causes,
     skills,
@@ -41,9 +43,9 @@ grant update (
     time_of_day,
     about,
     experience
-) on table public.profile to authenticated;
+) ON TABLE public.profile TO authenticated;
 
-grant update (
+GRANT UPDATE (
     year_founded,
     causes,
     community,
@@ -52,4 +54,4 @@ grant update (
     phone,
     contact_email,
     about
-) on table public.organisation to authenticated;
+) ON TABLE public.organisation TO authenticated;

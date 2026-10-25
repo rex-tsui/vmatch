@@ -112,8 +112,8 @@ export function activitiesPath(role) {
   return role === 'coordinator' ? '/organisation/activities' : '/volunteer/activities'
 }
 
-export function signInPath(role) {
-  return role === 'coordinator' ? '/coordinator/sign-in' : '/volunteer/sign-in'
+export function signInPath() {
+  return '/sign-in'
 }
 
 export function signUpPath(role) {

@@ -26,7 +26,7 @@ export function AccountSettings({ role }) {
 
   async function onSignOut() {
     await signOut()
-    navigate('/volunteer/sign-in', { replace: true })
+    navigate('/sign-in', { replace: true })
   }
 
   return (

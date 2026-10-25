@@ -5,7 +5,6 @@ import { GuestOnly, RequireRole } from './auth/RequireRole.jsx'
 import { CoordinatorShell, VolunteerShell } from './components/RoleShell.jsx'
 import { AccountSettings } from './screens/AccountSettings.jsx'
 import { CoordinatorActivities } from './screens/CoordinatorActivities.jsx'
-import { CoordinatorSignIn } from './screens/CoordinatorSignIn.jsx'
 import { CoordinatorTimetable } from './screens/CoordinatorTimetable.jsx'
 import { EditOrganisation } from './screens/EditOrganisation.jsx'
 import { EditProfile } from './screens/EditProfile.jsx'
@@ -14,8 +13,9 @@ import { RootRedirect } from './screens/RootRedirect.jsx'
 import { VolunteerActivities } from './screens/VolunteerActivities.jsx'
 import { VolunteerProfile } from './screens/VolunteerProfile.jsx'
 import { VolunteerTimetable } from './screens/VolunteerTimetable.jsx'
-import { SignUpScreen } from './screens/SignUpScreen.jsx'
-import { VolunteerSignIn } from './screens/VolunteerSignIn.jsx'
+import { AuthLayout } from './screens/auth/AuthLayout.jsx'
+import { SignInPage } from './screens/auth/SignInPage.jsx'
+import { SignUpPage } from './screens/auth/SignUpPage.jsx'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -33,30 +33,13 @@ export function AppRoutes() {
       <ScrollToTop />
       <Routes>
       <Route path="/" element={<RootRedirect />} />
-      <Route
-        path="/volunteer/sign-in"
-        element={
-          <GuestOnly>
-            <VolunteerSignIn />
-          </GuestOnly>
-        }
-      />
-      <Route
-        path="/coordinator/sign-in"
-        element={
-          <GuestOnly>
-            <CoordinatorSignIn />
-          </GuestOnly>
-        }
-      />
-      <Route
-        path="/:role/sign-up"
-        element={
-          <GuestOnly>
-            <SignUpScreen />
-          </GuestOnly>
-        }
-      />
+      <Route path="/volunteer/sign-in" element={<Navigate to="/sign-in" replace />} />
+      <Route path="/coordinator/sign-in" element={<Navigate to="/sign-in" replace />} />
+      <Route element={<GuestOnly><AuthLayout /></GuestOnly>}>
+        <Route path="/sign-in" element={<SignInPage />} />
+        <Route path="/volunteer/sign-up" element={<SignUpPage role="volunteer" />} />
+        <Route path="/coordinator/sign-up" element={<SignUpPage role="coordinator" />} />
+      </Route>
       <Route
         element={
           <RequireRole role="volunteer">

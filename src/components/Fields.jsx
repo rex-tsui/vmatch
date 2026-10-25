@@ -1,16 +1,17 @@
 import { useId } from 'react'
 
 const inputClass =
-  'w-full min-w-0 rounded-lg border border-[#D1D5DB] bg-white px-4 py-3.5 text-base leading-[22px] text-[#374151] outline-none placeholder:text-[#9CA3AF] focus:border-[#0F766E]'
+  'w-full min-w-0 rounded-lg border border-[#D1D5DB] bg-white px-4 text-base leading-[22px] text-[#374151] outline-none placeholder:text-[#9CA3AF] focus:border-[#0F766E]'
 
-export function TextField({ label, ...props }) {
+export function TextField({ label, compact = false, 'data-testid': dataTestId, ...props }) {
   const id = useId()
+  const paddingClass = compact ? 'py-2.5' : 'py-3.5'
   return (
     <div className="flex w-full min-w-0 flex-col gap-2">
       <label htmlFor={id} className="text-[15px] font-semibold leading-[18px] text-[#374151]">
         {label}
       </label>
-      <input id={id} className={inputClass} {...props} />
+      <input id={id} data-testid={dataTestId} className={`${inputClass} ${paddingClass}`} {...props} />
     </div>
   )
 }

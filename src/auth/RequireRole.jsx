@@ -9,7 +9,7 @@ export function RequireRole({ role, children }) {
     return null
   }
   if (!session) {
-    return <Navigate to={signedOut ? '/volunteer/sign-in' : signInPath(role)} replace />
+    return <Navigate to={signInPath()} replace />
   }
   if (session.role !== role) {
     return <Navigate to={homePath(session.role)} replace />

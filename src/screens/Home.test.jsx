@@ -47,7 +47,7 @@ describe('home screen', () => {
     expect(screen.getByPlaceholderText('Gardening in Sai Kung')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Brighton Beach Clean-Up' })).toBeInTheDocument()
     expect(screen.getByText('One community for volunteers & coordinators.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/volunteer/sign-in')
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
   })
 
   it('filters activities and opens sign-in', async () => {
@@ -60,7 +60,7 @@ describe('home screen', () => {
     expect(
       await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
     ).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/volunteer/sign-in')
+    expect(screen.getByTestId('location')).toHaveTextContent('/sign-in')
     fireEvent.click(screen.getByRole('link', { name: 'Browse home' }))
     expect(await screen.findByRole('heading', { name: 'Small actions, brighter shores' })).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/')
