@@ -26,7 +26,8 @@ export const communityVoices = [
   },
   {
     id: 'volunteer',
-    quote: 'I look for a free morning on Vmatch. If it fits my week, I just join.',
+    quote:
+      'I look for a free morning on Vmatch. If it fits my week, I just join. A morning of help feels worthwhile.',
     name: 'Maya Chan',
     role: 'Volunteer',
     organisation: null,
