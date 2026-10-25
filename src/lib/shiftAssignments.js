@@ -1,6 +1,7 @@
 import { createSupabaseClient } from './supabase.js'
 
 const STORAGE_KEY = 'vmatch.coordinator-shift-assignments'
+const EXCLUDED_ACTIVITY_SHIFTS_KEY = 'vmatch.coordinator-excluded-activity-shifts'
 
 function formatTimeRange(start, end) {
   const format = (value) => {
@@ -50,6 +51,21 @@ function validateLocalAssignments(value) {
   return value
 }
 
+function validateExcludedActivityShifts(value) {
+  if (
+    !Array.isArray(value) ||
+    value.some(
+      (item) =>
+        typeof item.activityId !== 'string' ||
+        typeof item.date !== 'string' ||
+        typeof item.user_id !== 'string',
+    )
+  ) {
+    throw new Error('Saved activity shift removals have an invalid format.')
+  }
+  return value
+}
+
 function localId() {
   return globalThis.crypto.randomUUID()
 }
@@ -59,6 +75,74 @@ export function createShiftAssignmentStore({
   storage = globalThis.localStorage,
 } = {}) {
   return {
+    async listForVolunteer(volunteerId) {
+      if (!volunteerId) {
+        throw new Error('Sign in to view your assigned shifts.')
+      }
+      if (client) {
+        const { data, error } = await client.rpc('list_my_shift_assignments')
+        if (error) {
+          throw new Error(`Assigned shifts could not be loaded: ${error.message}`)
+        }
+        if (!Array.isArray(data)) {
+          throw new Error('Assigned shifts could not be loaded: the response was invalid.')
+        }
+        return data.map(fromRow)
+      }
+
+      const saved = storage.getItem(STORAGE_KEY)
+      const assignments = saved
+        ? validateLocalAssignments(JSON.parse(saved))
+        : []
+      const matching = assignments.filter((assignment) => {
+        if (volunteerId === 'volunteer-maya') {
+          return assignment.volunteerId === 'maya-patel' || assignment.volunteerId === volunteerId
+        }
+        return assignment.volunteerId === volunteerId
+      })
+      return matching.map((assignment) => ({
+        ...assignment,
+        time:
+          assignment.time ||
+          (assignment.startTime && assignment.endTime
+            ? formatTimeRange(assignment.startTime, assignment.endTime)
+            : ''),
+      }))
+    },
+
+    async listExcludedActivityShifts(userId) {
+      if (!userId) {
+        throw new Error('Sign in to view activity shift removals.')
+      }
+      const excluded = validateExcludedActivityShifts(
+        JSON.parse(storage.getItem(EXCLUDED_ACTIVITY_SHIFTS_KEY) ?? '[]'),
+      )
+      return excluded.filter((item) => item.user_id === userId)
+    },
+
+    async excludeActivityShift(userId, activityId, date) {
+      if (!userId || !activityId || !date) {
+        throw new Error('Sign in to remove activity shifts.')
+      }
+      const excluded = validateExcludedActivityShifts(
+        JSON.parse(storage.getItem(EXCLUDED_ACTIVITY_SHIFTS_KEY) ?? '[]'),
+      )
+      if (
+        excluded.some(
+          (item) =>
+            item.user_id === userId &&
+            item.activityId === activityId &&
+            item.date === date,
+        )
+      ) {
+        return
+      }
+      storage.setItem(
+        EXCLUDED_ACTIVITY_SHIFTS_KEY,
+        JSON.stringify([...excluded, { user_id: userId, activityId, date }]),
+      )
+    },
+
     async list(userId) {
       if (!userId) {
         throw new Error('Sign in to view shift assignments.')
@@ -188,6 +272,40 @@ export function createShiftAssignmentStore({
       assignments[index] = updated
       storage.setItem(STORAGE_KEY, JSON.stringify(assignments))
       return { ...updated, userId }
+    },
+
+    async delete(userId, assignmentId) {
+      if (!userId || !assignmentId) {
+        throw new Error('Sign in to delete shift assignments.')
+      }
+      if (client) {
+        const { data, error } = await client
+          .from('shift_assignment')
+          .delete()
+          .eq('shift_id', assignmentId)
+          .eq('user_id', userId)
+          .select('shift_id')
+          .maybeSingle()
+        if (error) {
+          throw new Error(`Shift assignment could not be deleted: ${error.message}`)
+        }
+        if (!data) {
+          throw new Error('This shift assignment could not be found.')
+        }
+        return
+      }
+
+      const assignments = validateLocalAssignments(
+        JSON.parse(storage.getItem(STORAGE_KEY) ?? '[]'),
+      )
+      const index = assignments.findIndex(
+        (item) => item.id === assignmentId && (item.user_id ?? userId) === userId,
+      )
+      if (index === -1) {
+        throw new Error('This shift assignment could not be found.')
+      }
+      assignments.splice(index, 1)
+      storage.setItem(STORAGE_KEY, JSON.stringify(assignments))
     },
   }
 }

@@ -4,6 +4,7 @@ import { useAuth } from '../auth/useAuth.js'
 import { PageTitle } from '../components/PageTitle.jsx'
 import { coordinatorActivities, weekdays } from '../lib/timetable.js'
 import { createShiftAssignmentStore } from '../lib/shiftAssignments.js'
+import { createVolunteerStore } from '../lib/volunteers.js'
 import { useLocation, useNavigate } from 'react-router-dom'
 const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => {
   const hours = Math.floor(index / 2)
@@ -46,25 +47,15 @@ function formatTimeRange(start, end) {
   return `${startLabel}–${endTime.time} ${endTime.suffix}`
 }
 
-function parseTimeRange(value) {
-  const matches = [...value.matchAll(/(\d{1,2}):(\d{2})\s*(AM|PM)/gi)]
-  if (matches.length < 2) {
-    return { startTime: '09:00', endTime: '10:00' }
-  }
-  const to24Hour = (match) => {
-    let hours = Number(match[1]) % 12
-    if (match[3].toUpperCase() === 'PM') hours += 12
-    return `${String(hours).padStart(2, '0')}:${match[2]}`
-  }
-  return { startTime: to24Hour(matches[0]), endTime: to24Hour(matches[1]) }
-}
-
-function Calendar({ activity }) {
+function Calendar({ activity, activities }) {
   const { session } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const assignmentStore = useMemo(() => createShiftAssignmentStore(), [])
-  const [month, setMonth] = useState(() => new Date(2025, 4, 1))
+  const [monthView, setMonthView] = useState(() => ({
+    activityId: activity.id,
+    month: new Date(`${activity.dateKey}T12:00:00`),
+  }))
   const [editing, setEditing] = useState(false)
   const [selectedDate, setSelectedDate] = useState('')
   const [detailsDate, setDetailsDate] = useState('')
@@ -82,20 +73,36 @@ function Calendar({ activity }) {
   const [formError, setFormError] = useState('')
   const [pendingOperations, setPendingOperations] = useState([])
   const [confirmation, setConfirmation] = useState('')
+  const [deleteConfirmation, setDeleteConfirmation] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState('')
-  const formActivity = coordinatorActivities.find((item) => item.id === formActivityId) ?? activity
-  const [savedAssignments, setSavedAssignments] = useState({ items: [], error: '', loading: true })
+  const formActivity = activities.find((item) => item.id === formActivityId) ?? activity
+  const [savedAssignments, setSavedAssignments] = useState({
+    items: [],
+    excludedActivityShifts: [],
+    error: '',
+    loading: true,
+  })
+  const month =
+    monthView.activityId === activity.id
+      ? monthView.month
+      : new Date(`${activity.dateKey}T12:00:00`)
   useEffect(() => {
     let active = true
-    assignmentStore
-      .list(session?.id)
-      .then((items) => {
-        if (active) setSavedAssignments({ items, error: '', loading: false })
+    Promise.all([
+      assignmentStore.list(session?.id),
+      assignmentStore.listExcludedActivityShifts(session?.id),
+    ])
+      .then(([items, excludedActivityShifts]) => {
+        if (active) {
+          setSavedAssignments({ items, excludedActivityShifts, error: '', loading: false })
+        }
       })
       .catch((error) => {
         if (active) {
           setSavedAssignments({
             items: [],
+            excludedActivityShifts: [],
             error: error instanceof Error ? error.message : 'Shift assignments could not be loaded.',
             loading: false,
           })
@@ -108,8 +115,14 @@ function Calendar({ activity }) {
   const calendarAssignments = useMemo(
     () =>
       pendingOperations.reduce((items, operation) => {
+        if (operation.type === 'removeActivityShift') {
+          return items
+        }
         if (operation.type === 'add') {
           return [...items, operation.assignment]
+        }
+        if (operation.type === 'delete') {
+          return items.filter((item) => item.id !== operation.assignment.id)
         }
         return items.map((item) =>
           item.id === operation.assignment.id ? operation.assignment : item,
@@ -131,28 +144,6 @@ function Calendar({ activity }) {
   const monthLabel = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(month)
   const visibleShifts = (date) => {
     const dayKey = dateKey(date)
-    const activities = coordinatorActivities
-      .filter(
-        (item) =>
-          item.dateKey === dayKey &&
-          !calendarAssignments.some(
-            (assignment) =>
-              assignment.activityId === item.id && assignment.date === item.dateKey,
-          ),
-      )
-      .map((item) => ({
-        id: `activity-${item.id}`,
-        assignmentId: null,
-        activityId: item.id,
-        date: item.dateKey,
-        volunteerId: item.volunteers[0]?.id ?? '',
-        ...parseTimeRange(item.time),
-        activityTitle: item.title,
-        time: item.time,
-        place: item.place,
-        volunteers: item.volunteers,
-        remarks: '',
-      }))
     const assigned = calendarAssignments
       .filter((item) => {
         if (item.date > dayKey) {
@@ -164,7 +155,7 @@ function Calendar({ activity }) {
         return item.date === dayKey
       })
       .map((item) => {
-        const assignedActivity = coordinatorActivities.find(
+        const assignedActivity = activities.find(
           (activityItem) => activityItem.id === item.activityId,
         )
         const volunteer = assignedActivity?.volunteers.find(
@@ -179,14 +170,18 @@ function Calendar({ activity }) {
           startTime: item.startTime,
           endTime: item.endTime,
           repeatUntil: item.repeatUntil,
-          time: item.time || assignedActivity?.time || '',
+          time:
+            item.time ||
+            (item.startTime && item.endTime
+              ? formatTimeRange(item.startTime, item.endTime)
+              : ''),
           activityTitle: assignedActivity?.title ?? 'Shift',
           volunteer,
           place: assignedActivity?.place ?? '',
           remarks: item.remarks ?? '',
         }
       })
-    return [...activities, ...assigned]
+    return assigned
   }
   const detailShifts = detailsDate
     ? visibleShifts(new Date(`${detailsDate}T12:00:00`))
@@ -217,10 +212,68 @@ function Calendar({ activity }) {
     setFormError('')
   }
 
-  function openAddShift(date = activity.dateKey) {
+  function stageDeleteShift() {
+    if (editingShiftId) {
+      const savedAssignment = savedAssignments.items.find((item) => item.id === editingShiftId)
+      setPendingOperations((current) => {
+        const existing = current.find((item) => item.assignment.id === editingShiftId)
+        if (existing?.type === 'add') {
+          return current.filter((item) => item.id !== existing.id)
+        }
+        if (existing) {
+          return current.map((item) =>
+            item.id === existing.id
+              ? { ...item, type: 'delete', assignment: savedAssignment ?? item.assignment }
+              : item,
+          )
+        }
+        if (!savedAssignment) {
+          return current
+        }
+        return [
+          ...current,
+          {
+            id: globalThis.crypto.randomUUID(),
+            type: 'delete',
+            assignment: savedAssignment,
+          },
+        ]
+      })
+    } else {
+      const assignment = {
+        id: `activity-${formActivity.id}-${shiftDate}`,
+        activityId: formActivity.id,
+        date: shiftDate,
+      }
+      setPendingOperations((current) =>
+        current.some(
+          (item) =>
+            item.type === 'removeActivityShift' &&
+            item.assignment.activityId === assignment.activityId &&
+            item.assignment.date === assignment.date,
+        )
+          ? current
+          : [
+              ...current,
+              {
+                id: globalThis.crypto.randomUUID(),
+                type: 'removeActivityShift',
+                assignment,
+              },
+            ],
+      )
+    }
+    setDeleteConfirmation(false)
+    setAddShiftOpen(false)
+    setSelectedDate('')
+    setFormError('')
+  }
+
+  function openAddShift(date = dateKey(new Date())) {
     setShiftDialogMode('add')
     setEditingShiftId('')
     setFormActivityId(activity.id)
+    setMonthView({ activityId: activity.id, month: new Date(`${date}T12:00:00`) })
     setSelectedDate(date)
     setShiftDate(date)
     setShiftStartTime('09:00')
@@ -308,40 +361,60 @@ function Calendar({ activity }) {
   }
 
   async function savePendingAndFinish() {
-    for (const operation of [...pendingOperations]) {
-      try {
-        const saved =
-          operation.type === 'update'
-            ? await assignmentStore.update(session?.id, operation.assignment.id, operation.assignment)
-            : await assignmentStore.add(session?.id, operation.assignment)
-        setSavedAssignments((current) => ({
-          items:
-            operation.type === 'update'
-              ? current.items.map((item) =>
-                  item.id === operation.assignment.id ? saved : item,
-                )
-              : [...current.items, saved],
-          error: '',
-          loading: false,
-        }))
-        setPendingOperations((current) => current.filter((item) => item.id !== operation.id))
-      } catch (error) {
-        setFormError(error instanceof Error ? error.message : 'Shift changes could not be saved.')
-        setConfirmation('')
-        return
-      }
+    if (saving) {
+      return
     }
-    setConfirmation('')
-    setEditing(false)
-    setSelectedDate('')
-  }
-
-  function discardAndFinish() {
-    setPendingOperations([])
-    setConfirmation('')
-    setEditing(false)
-    setSelectedDate('')
-    setFormError('')
+    setSaving(true)
+    try {
+      for (const operation of [...pendingOperations]) {
+        if (operation.type === 'removeActivityShift') {
+          await assignmentStore.excludeActivityShift(
+            session?.id,
+            operation.assignment.activityId,
+            operation.assignment.date,
+          )
+          setSavedAssignments((current) => ({
+            ...current,
+            excludedActivityShifts: [...current.excludedActivityShifts, operation.assignment],
+            error: '',
+            loading: false,
+          }))
+        } else if (operation.type === 'delete') {
+          await assignmentStore.delete(session?.id, operation.assignment.id)
+          setSavedAssignments((current) => ({
+            ...current,
+            items: current.items.filter((item) => item.id !== operation.assignment.id),
+            error: '',
+            loading: false,
+          }))
+        } else {
+          const saved =
+            operation.type === 'update'
+              ? await assignmentStore.update(session?.id, operation.assignment.id, operation.assignment)
+              : await assignmentStore.add(session?.id, operation.assignment)
+          setSavedAssignments((current) => ({
+            items:
+              operation.type === 'update'
+                ? current.items.map((item) =>
+                    item.id === operation.assignment.id ? saved : item,
+                  )
+                : [...current.items, saved],
+            excludedActivityShifts: current.excludedActivityShifts,
+            error: '',
+            loading: false,
+          }))
+        }
+        setPendingOperations((current) => current.filter((item) => item.id !== operation.id))
+      }
+      setConfirmation('')
+      setEditing(false)
+      setSelectedDate('')
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Shift changes could not be saved.')
+      setConfirmation('')
+    } finally {
+      setSaving(false)
+    }
   }
 
   useEffect(() => {
@@ -423,7 +496,18 @@ function Calendar({ activity }) {
         <button
           type="button"
           aria-label="Previous month"
-          onClick={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}
+          onClick={() =>
+            setMonthView((current) => {
+              const currentMonth =
+                current.activityId === activity.id
+                  ? current.month
+                  : new Date(`${activity.dateKey}T12:00:00`)
+              return {
+                activityId: activity.id,
+                month: new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1),
+              }
+            })
+          }
           className="flex size-10 items-center justify-center rounded-full border border-[#D1D5DB] text-[#1F2937]"
         >
           <ChevronLeft size={20} aria-hidden="true" />
@@ -431,7 +515,18 @@ function Calendar({ activity }) {
         <button
           type="button"
           aria-label="Next month"
-          onClick={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}
+          onClick={() =>
+            setMonthView((current) => {
+              const currentMonth =
+                current.activityId === activity.id
+                  ? current.month
+                  : new Date(`${activity.dateKey}T12:00:00`)
+              return {
+                activityId: activity.id,
+                month: new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1),
+              }
+            })
+          }
           className="flex size-10 items-center justify-center rounded-full border border-[#D1D5DB] text-[#1F2937]"
         >
           <ChevronRight size={20} aria-hidden="true" />
@@ -440,7 +535,7 @@ function Calendar({ activity }) {
           <>
             <button
               type="button"
-              onClick={openAddShift}
+              onClick={() => openAddShift()}
               disabled={savedAssignments.loading || Boolean(savedAssignments.error)}
               className="rounded-full bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white"
             >
@@ -448,11 +543,12 @@ function Calendar({ activity }) {
             </button>
             <button
               type="button"
-              onClick={() => setConfirmation('done')}
+              onClick={savePendingAndFinish}
+              disabled={saving || savedAssignments.loading || Boolean(savedAssignments.error)}
               aria-pressed={editing}
-              className="ml-1 rounded-full border border-[#D1D5DB] px-5 py-2 text-sm font-medium text-[#0F766E]"
+              className="ml-1 rounded-full border border-[#D1D5DB] px-5 py-2 text-sm font-medium text-[#0F766E] disabled:opacity-50"
             >
-              Done
+              {saving ? 'Saving…' : 'Done'}
             </button>
           </>
         ) : (
@@ -585,6 +681,11 @@ function Calendar({ activity }) {
           {savedAssignments.error}
         </p>
       ) : null}
+      {formError && !addShiftOpen ? (
+        <p role="alert" className="mt-3 text-sm text-red-700">
+          {formError}
+        </p>
+      ) : null}
 
       {!editing ? (
         <p className="mt-4 text-sm leading-5 text-[#6B7280]">
@@ -643,9 +744,16 @@ function Calendar({ activity }) {
                   required
                   value={shiftDate}
                   onChange={(event) => {
-                    setShiftDate(event.target.value)
-                    if (shiftRepeats && event.target.value) {
-                      setRepeatUntil(addDays(event.target.value, 7))
+                    const nextDate = event.target.value
+                    setShiftDate(nextDate)
+                    if (nextDate) {
+                      setMonthView({
+                        activityId: activity.id,
+                        month: new Date(`${nextDate}T12:00:00`),
+                      })
+                    }
+                    if (shiftRepeats && nextDate) {
+                      setRepeatUntil(addDays(nextDate, 7))
                     }
                   }}
                   className="rounded-xl border border-[#D1D5DB] px-3 py-2.5 text-sm font-normal text-[#1F2937]"
@@ -741,7 +849,56 @@ function Calendar({ activity }) {
               >
                 {shiftDialogMode === 'edit' ? 'Save changes' : 'Save shift'}
               </button>
+              {shiftDialogMode === 'edit' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormError('')
+                    setDeleteConfirmation(true)
+                  }}
+                  disabled={savedAssignments.loading || Boolean(savedAssignments.error)}
+                  className="rounded-full border border-red-200 px-4 py-3 text-sm font-semibold text-red-700 disabled:opacity-50"
+                >
+                  Delete shift
+                </button>
+              ) : null}
             </form>
+          </section>
+        </div>
+      ) : null}
+
+      {deleteConfirmation ? (
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-3 sm:items-center">
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-shift-heading"
+            className="w-full max-w-[402px] rounded-2xl bg-white p-5 shadow-xl"
+          >
+            <h3 id="delete-shift-heading" className="text-xl font-semibold text-[#1F2937]">
+              Delete shift?
+            </h3>
+            <p className="mt-2 text-sm leading-5 text-[#6B7280]">
+              {editingShiftId && shiftRepeats
+                ? 'This will delete this shift and all of its weekly repeats when you save.'
+                : 'This shift will be removed from the timetable when you save your changes.'}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmation(false)}
+                className="rounded-full border border-[#D1D5DB] px-4 py-2 text-sm font-medium text-[#374151]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={stageDeleteShift}
+                className="rounded-full bg-red-700 px-4 py-2 text-sm font-semibold text-white"
+              >
+                Delete shift
+              </button>
+            </div>
           </section>
         </div>
       ) : null}
@@ -818,14 +975,10 @@ function Calendar({ activity }) {
             className="w-full max-w-[402px] rounded-2xl bg-white p-5 shadow-xl"
           >
             <h3 id="unsaved-shifts-heading" className="text-xl font-semibold text-[#1F2937]">
-              {confirmation === 'leave' ? 'Leave without saving?' : 'Finish editing shifts?'}
+              Leave without saving?
             </h3>
             <p className="mt-2 text-sm leading-5 text-[#6B7280]">
-              {confirmation === 'leave'
-                ? 'You have unsaved shift changes. Leaving now will discard them.'
-                : pendingOperations.length
-                  ? 'Save your shift changes before finishing?'
-                  : 'Finish editing the shift calendar?'}
+              You have unsaved shift changes. Leaving now will discard them.
             </p>
             {formError ? (
               <p role="alert" className="mt-3 text-sm text-red-700">
@@ -843,40 +996,13 @@ function Calendar({ activity }) {
               >
                 Stay
               </button>
-              {confirmation === 'leave' ? (
-                <button
-                  type="button"
-                  onClick={confirmLeaveWithoutSaving}
-                  className="rounded-full bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white"
-                >
-                  Leave without saving
-                </button>
-              ) : pendingOperations.length ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={discardAndFinish}
-                    className="rounded-full border border-[#D1D5DB] px-4 py-2 text-sm font-medium text-[#374151]"
-                  >
-                    Discard changes
-                  </button>
-                  <button
-                    type="button"
-                    onClick={savePendingAndFinish}
-                    className="rounded-full bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white"
-                  >
-                    Save and finish
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={discardAndFinish}
-                  className="rounded-full bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white"
-                >
-                  Finish
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={confirmLeaveWithoutSaving}
+                className="rounded-full bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white"
+              >
+                Leave without saving
+              </button>
             </div>
           </section>
         </div>
@@ -887,7 +1013,43 @@ function Calendar({ activity }) {
 
 export function CoordinatorTimetable() {
   const [selectedId, setSelectedId] = useState(coordinatorActivities[0].id)
-  const selectedActivity = coordinatorActivities.find((activity) => activity.id === selectedId)
+  const volunteerStore = useMemo(() => createVolunteerStore(), [])
+  const [volunteers, setVolunteers] = useState([])
+  const [volunteerProfiles, setVolunteerProfiles] = useState({
+    error: '',
+    loading: true,
+  })
+  const activities = useMemo(
+    () => coordinatorActivities.map((activity) => ({ ...activity, volunteers })),
+    [volunteers],
+  )
+  const selectedActivity = activities.find((activity) => activity.id === selectedId)
+
+  useEffect(() => {
+    let active = true
+    volunteerStore
+      .list()
+      .then((items) => {
+        if (active) {
+          setVolunteers(items)
+          setVolunteerProfiles({ error: '', loading: false })
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setVolunteerProfiles({
+            error:
+              error instanceof Error
+                ? error.message
+                : 'Volunteer profiles could not be loaded.',
+            loading: false,
+          })
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [volunteerStore])
 
   return (
     <>
@@ -908,7 +1070,7 @@ export function CoordinatorTimetable() {
               YOUR ACTIVITIES
             </h2>
             <span className="rounded-full bg-[#F0FDFA] px-3 py-1 text-sm font-medium text-[#115E59]">
-              {coordinatorActivities.length} active
+              {activities.length} active
             </span>
           </div>
           <label className="sr-only" htmlFor="activity-select">
@@ -920,7 +1082,7 @@ export function CoordinatorTimetable() {
             onChange={(event) => setSelectedId(event.target.value)}
             className="mt-3 w-full rounded-xl border border-[#D1D5DB] bg-white px-4 py-4 text-base text-[#1F2937] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
           >
-            {coordinatorActivities.map((activity) => (
+            {activities.map((activity) => (
               <option key={activity.id} value={activity.id}>
                 {activity.month} {activity.day} — {activity.title}
               </option>
@@ -964,13 +1126,23 @@ export function CoordinatorTimetable() {
         <section aria-labelledby="volunteers-heading" className="rounded-xl bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <h2 id="volunteers-heading" className="text-xl font-semibold text-[#1F2937]">
-              Joined volunteers
+              Volunteer profiles
             </h2>
             <span className="rounded-full bg-[#F0FDFA] px-3 py-1 text-sm font-medium text-[#115E59]">
-              {selectedActivity.spotsFilled} / {selectedActivity.capacity}
+              {volunteers.length}
             </span>
           </div>
-          <p className="mt-1 text-sm text-[#6B7280]">Event volunteer list</p>
+          <p className="mt-1 text-sm text-[#6B7280]">Profiles with the volunteer role</p>
+          {volunteerProfiles.error ? (
+            <p role="alert" className="mt-3 text-sm text-red-700">
+              {volunteerProfiles.error}
+            </p>
+          ) : null}
+          {volunteerProfiles.loading ? (
+            <p role="status" className="mt-3 text-sm text-[#6B7280]">
+              Loading volunteer profiles…
+            </p>
+          ) : null}
           <ul className="mt-4 flex flex-col gap-3">
             {selectedActivity.volunteers.map((volunteer) => (
               <li
@@ -993,9 +1165,12 @@ export function CoordinatorTimetable() {
               </li>
             ))}
           </ul>
+          {!volunteerProfiles.loading && !volunteerProfiles.error && !volunteers.length ? (
+            <p className="mt-3 text-sm text-[#6B7280]">No volunteer profiles found.</p>
+          ) : null}
         </section>
 
-        <Calendar activity={selectedActivity} />
+        <Calendar activity={selectedActivity} activities={activities} />
       </div>
     </>
   )

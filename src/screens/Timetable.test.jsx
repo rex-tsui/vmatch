@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
@@ -11,6 +11,14 @@ vi.mock('../lib/shiftAssignments.js', async (importOriginal) => {
     ...actual,
     createShiftAssignmentStore: () =>
       actual.createShiftAssignmentStore({ client: null, storage: window.localStorage }),
+  }
+})
+
+vi.mock('../lib/volunteers.js', async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    createVolunteerStore: () => actual.createVolunteerStore({ client: null }),
   }
 })
 
@@ -49,21 +57,55 @@ afterEach(() => {
 
 beforeEach(() => {
   window.localStorage.removeItem('vmatch.coordinator-shift-assignments')
+  window.localStorage.removeItem('vmatch.coordinator-excluded-activity-shifts')
 })
 
 describe('timetable screens', () => {
-  it('shows a volunteer their assigned shifts and May calendar', async () => {
+  it('shows a volunteer only their assigned shifts on the read-only calendar', async () => {
+    window.localStorage.setItem(
+      'vmatch.coordinator-shift-assignments',
+      JSON.stringify([
+        {
+          id: 'maya-shift',
+          user_id: 'coordinator-neighbourhood',
+          activityId: 'garden-18',
+          volunteerId: 'maya-patel',
+          date: '2025-05-18',
+          startTime: '09:00',
+          endTime: '17:00',
+          repeatUntil: null,
+          remarks: 'Bring gloves',
+        },
+      ]),
+    )
     renderAt('/volunteer/timetable', 'volunteer-maya')
     expect(await screen.findByRole('heading', { name: 'Timetable' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Schedule' })).toBeInTheDocument()
     expect(screen.getByText('See the shifts assigned to you.')).toBeInTheDocument()
-    expect(screen.getByText('Community garden morning')).toBeInTheDocument()
-    expect(screen.getByText('Saturday reading club')).toBeInTheDocument()
-    expect(screen.getByText('Food bank evening shift')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Assigned shifts' }).parentElement).toHaveTextContent('3')
-    expect(screen.queryByText('3 assigned')).not.toBeInTheDocument()
-    expect(screen.queryByText('ENVIRONMENT')).not.toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'May 2025' })).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Assigned shifts' }).parentElement).toHaveTextContent('1'),
+    )
+    const assignedActivities = screen.getByRole('region', { name: 'Your assigned activities' })
+    expect(
+      within(assignedActivities).getByRole('heading', { name: 'Community garden morning' }),
+    ).toBeInTheDocument()
+    expect(within(assignedActivities).getByText('Sunday, May 18, 2025')).toBeInTheDocument()
+    expect(within(assignedActivities).getByText('9:00 AM–5:00 PM')).toBeInTheDocument()
+    expect(within(assignedActivities).getByText('Clissold Community Garden')).toBeInTheDocument()
+    expect(within(assignedActivities).getByText('Remarks: Bring gloves')).toBeInTheDocument()
+    expect(screen.queryByText('Park clean-up afternoon')).not.toBeInTheDocument()
+    expect(screen.queryByText('Seedling workshop')).not.toBeInTheDocument()
+    const calendar = screen.getByRole('region', { name: 'May 2025 assigned shifts' })
+    expect(calendar).toBeInTheDocument()
+    expect(
+      assignedActivities.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Add shift' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '9:00 AM–5:00 PM, Community garden morning' }))
+    const details = screen.getByRole('dialog', { name: 'Community garden morning' })
+    expect(details).toBeInTheDocument()
+    expect(within(details).getAllByText('Sunday, May 18, 2025')).toHaveLength(2)
+    expect(within(details).getByText('Clissold Community Garden')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Timetable' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveAttribute('aria-current')
     expect(document.querySelector('main')).toHaveClass('overflow-y-auto', 'overscroll-none')
@@ -100,11 +142,11 @@ describe('timetable screens', () => {
     expect(screen.getByText('COORDINATOR WORKSPACE')).toBeInTheDocument()
     expect(screen.getByText('3 active')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Community garden morning' })).toBeInTheDocument()
-    expect(screen.getByText('Sunday, 18 May')).toBeInTheDocument()
+    expect(screen.getByText('Sunday, 18 May 2025')).toBeInTheDocument()
     expect(screen.getByText('9:00 AM – 5:00 PM')).toBeInTheDocument()
     expect(screen.getByText('Clissold Community Garden')).toBeInTheDocument()
     expect(screen.getByText('8 of 12 spots filled')).toBeInTheDocument()
-    expect(screen.getByText('Maya Patel')).toBeInTheDocument()
+    expect(await screen.findByText('Maya Patel')).toBeInTheDocument()
     expect(screen.getByText('Theo Clarke')).toBeInTheDocument()
     expect(screen.getByText('Aisha Khan')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'SHIFT CALENDAR' })).toBeInTheDocument()
@@ -114,6 +156,22 @@ describe('timetable screens', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Timetable' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Organization' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('does not show activity schedule times as shift calendar assignments', async () => {
+    renderAt('/organisation/timetable', 'coordinator-neighbourhood')
+    expect(await screen.findByRole('heading', { name: 'Timetable' })).toBeInTheDocument()
+    const calendar = screen.getByRole('region', { name: 'SHIFT CALENDAR' })
+
+    expect(
+      within(calendar).queryByRole('button', { name: /Community garden morning/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(calendar).queryByRole('button', { name: /Park clean-up afternoon/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(calendar).queryByRole('button', { name: /Seedling workshop/ }),
+    ).not.toBeInTheDocument()
   })
 
   it('lets a coordinator assign a joined volunteer to a calendar date', async () => {
@@ -133,14 +191,28 @@ describe('timetable screens', () => {
       }),
     ).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-    expect(screen.getByRole('alertdialog', { name: 'Finish editing shifts?' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Save and finish' }))
     await waitFor(() =>
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
     )
     expect(window.localStorage.getItem('vmatch.coordinator-shift-assignments')).toContain(
       '"volunteerId":"maya-patel"',
     )
+  })
+
+  it('defaults the add shift date to today', async () => {
+    renderAt('/organisation/timetable', 'coordinator-neighbourhood')
+    expect(await screen.findByRole('heading', { name: 'Timetable' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add shift' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Add shift' }))
+
+    const today = new Date()
+    const expectedDate = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, '0'),
+      String(today.getDate()).padStart(2, '0'),
+    ].join('-')
+    expect(screen.getByLabelText('Date')).toHaveValue(expectedDate)
   })
 
   it('adds a weekly recurring shift with time and remarks', async () => {
@@ -177,7 +249,6 @@ describe('timetable screens', () => {
       }),
     ).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save and finish' }))
     await waitFor(() =>
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
     )
@@ -222,8 +293,8 @@ describe('timetable screens', () => {
     )
 
     expect(screen.getByRole('dialog', { name: 'Shift details' })).toBeInTheDocument()
-    expect(screen.getByText('Maya Patel · General volunteer')).toBeInTheDocument()
-    expect(screen.getByText('Theo Clarke · Garden lead')).toBeInTheDocument()
+    expect(screen.getByText('Maya Patel · Volunteer')).toBeInTheDocument()
+    expect(screen.getByText('Theo Clarke · Volunteer')).toBeInTheDocument()
     expect(screen.getByText('Remarks: Bring gloves')).toBeInTheDocument()
     expect(screen.getByText('Remarks: Meet at the south gate')).toBeInTheDocument()
   })
@@ -249,10 +320,11 @@ describe('timetable screens', () => {
     renderAt('/organisation/timetable', 'coordinator-neighbourhood')
     expect(await screen.findByRole('heading', { name: 'Timetable' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add shift' })).toBeEnabled())
     fireEvent.click(
-      await screen.findByRole('button', {
+      (await screen.findAllByRole('button', {
         name: 'Edit shift: 9:00–10:00 AM, Community garden morning',
-      }),
+      }))[0],
     )
 
     expect(screen.getByRole('dialog', { name: 'Edit shift' })).toBeInTheDocument()
@@ -266,13 +338,97 @@ describe('timetable screens', () => {
       '"remarks":"Bring gloves"',
     )
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save and finish' }))
     await waitFor(() =>
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
     )
     expect(window.localStorage.getItem('vmatch.coordinator-shift-assignments')).toContain(
       '"remarks":"Bring gloves and water"',
     )
+  })
+
+  it('stages shift deletion from the edit popup and deletes it on save', async () => {
+    window.localStorage.setItem(
+      'vmatch.coordinator-shift-assignments',
+      JSON.stringify([
+        {
+          id: 'shift-local-delete',
+          user_id: 'coordinator-neighbourhood',
+          activityId: 'garden-18',
+          date: '2025-05-07',
+          volunteerId: 'maya-patel',
+          startTime: '09:00',
+          endTime: '10:00',
+          time: '9:00–10:00 AM',
+          repeatUntil: '2025-05-21',
+          remarks: 'Bring gloves',
+        },
+      ]),
+    )
+    renderAt('/organisation/timetable', 'coordinator-neighbourhood')
+    expect(await screen.findByRole('heading', { name: 'Timetable' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add shift' })).toBeEnabled())
+    fireEvent.click(
+      (await screen.findAllByRole('button', {
+        name: 'Edit shift: 9:00–10:00 AM, Community garden morning',
+      }))[0],
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Delete shift' }))
+
+    expect(
+      screen.getByRole('alertdialog', { name: 'Delete shift?' }),
+    ).toHaveTextContent('all of its weekly repeats')
+    fireEvent.click(
+      within(screen.getByRole('alertdialog', { name: 'Delete shift?' })).getByRole('button', {
+        name: 'Delete shift',
+      }),
+    )
+    expect(window.localStorage.getItem('vmatch.coordinator-shift-assignments')).toContain(
+      'shift-local-delete',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    )
+    expect(window.localStorage.getItem('vmatch.coordinator-shift-assignments')).toBe('[]')
+  })
+
+  it('shows delete for an activity-based shift and removes it from the timetable on save', async () => {
+    renderAt('/organisation/timetable', 'coordinator-neighbourhood')
+    expect(await screen.findByRole('heading', { name: 'Timetable' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add shift' })).toBeEnabled())
+    fireEvent.click(
+      (await screen.findAllByRole('button', {
+        name: 'Edit shift: 9:00 AM – 5:00 PM, Community garden morning',
+      }))[0],
+    )
+
+    expect(screen.getByRole('dialog', { name: 'Edit shift' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete shift' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete shift' }))
+    fireEvent.click(
+      within(screen.getByRole('alertdialog', { name: 'Delete shift?' })).getByRole('button', {
+        name: 'Delete shift',
+      }),
+    )
+    expect(
+      window.localStorage.getItem('vmatch.coordinator-excluded-activity-shifts'),
+    ).toBeNull(    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    )
+    expect(
+      window.localStorage.getItem('vmatch.coordinator-excluded-activity-shifts'),
+    ).toContain('"activityId":"garden-18"')
+    expect(
+      screen.queryByRole('button', {
+        name: 'Edit shift: 9:00 AM – 5:00 PM, Community garden morning',
+      }),
+    ).not.toBeInTheDocument()
   })
 
   it('confirms before leaving with unsaved calendar changes', async () => {
@@ -316,7 +472,6 @@ describe('timetable screens', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(window.localStorage.getItem('vmatch.coordinator-shift-assignments')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save and finish' }))
     await waitFor(() =>
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
     )
@@ -333,10 +488,14 @@ describe('timetable screens', () => {
     expect(await screen.findByRole('heading', { name: 'Community garden morning' })).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/organisation/timetable')
     expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '1' })
+    expect(screen.getByRole('heading', { name: 'May 2025' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
+    expect(screen.getByRole('heading', { name: 'June 2025' })).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Select an activity'), {
       target: { value: 'cleanup-22' },
     })
     expect(screen.getByRole('heading', { name: 'Park clean-up afternoon' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'May 2025' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('link', { name: 'Organization' }))
     expect(await screen.findByText('Neighbourhood Collective')).toBeInTheDocument()
     expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '2' })

@@ -27,7 +27,7 @@ npm run build
 
 The default layout is 402px wide, the iPhone 17 Pro portrait width. Narrower phones use the full screen.
 
-Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Apply `supabase/sprint-1.sql`, then `supabase/sprint-2.sql`, and `supabase/shift-assignment.sql` on that project. If the shift-assignment table was already created before editing support was added, also apply `supabase/shift-assignment-edit.sql`. With both keys set, coordinator shift assignments are stored in Supabase; without them, the app uses browser storage. Sample sign-in uses the password `goodtogether`:
+Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Apply `supabase/sprint-1.sql`, then `supabase/sprint-2.sql`, `supabase/shift-assignment.sql`, `supabase/volunteer-profiles.sql`, and `supabase/volunteer-shift-assignments.sql` on that project. If the shift-assignment table was already created before editing support was added, also apply `supabase/shift-assignment-edit.sql`. With both keys set, coordinator shift assignments and volunteer profile reads use Supabase; volunteers can read only their own assigned shifts. Without the keys, the app uses sample data and browser storage. Sample sign-in uses the password `goodtogether`:
 
 - Volunteer: maya.chan@email.com
 - Coordinator: hello@neighbourhood.hk
