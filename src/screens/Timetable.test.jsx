@@ -115,6 +115,8 @@ describe('timetable screens', () => {
 
   it('sends a signed-out person to volunteer sign-in', async () => {
     renderAt('/volunteer/timetable')
-    expect(await screen.findByRole('heading', { name: /A little time/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
+    ).toBeInTheDocument()
   })
 })

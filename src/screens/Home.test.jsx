@@ -57,7 +57,9 @@ describe('home screen', () => {
     expect(screen.queryByRole('heading', { name: 'Plant trees for tomorrow' })).not.toBeInTheDocument()
     expect(screen.getByText('No activities match that search.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByRole('heading', { name: /A little time/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
+    ).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/volunteer/sign-in')
     fireEvent.click(screen.getByRole('link', { name: 'Browse home' }))
     expect(await screen.findByRole('heading', { name: 'Small actions, brighter shores' })).toBeInTheDocument()

@@ -41,7 +41,9 @@ afterEach(() => {
 describe('role guard', () => {
   it('sends a signed-out person to volunteer sign-in', async () => {
     renderAt('/volunteer/profile')
-    expect(await screen.findByRole('heading', { name: /A little time/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
+    ).toBeInTheDocument()
     expect(screen.getByText('Vmatch')).toBeInTheDocument()
   })
 
@@ -95,7 +97,9 @@ describe('role guard', () => {
     expect(await screen.findByRole('heading', { name: 'Account settings' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete account' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
-    expect(await screen.findByRole('heading', { name: /A little time/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
+    ).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/volunteer/sign-in')
   })
 
@@ -103,7 +107,9 @@ describe('role guard', () => {
     renderAt('/organisation/account-settings', 'coordinator-neighbourhood')
     expect(await screen.findByRole('heading', { name: 'Account settings' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
-    expect(await screen.findByRole('heading', { name: /A little time/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
+    ).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/volunteer/sign-in')
   })
 

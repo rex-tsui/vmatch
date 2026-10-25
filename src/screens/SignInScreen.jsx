@@ -51,14 +51,7 @@ export function SignInScreen({ role }) {
             className="size-full object-cover"
           />
         </div>
-        <div className="flex flex-col gap-2">
-          <h1 className="font-[family-name:var(--font-display)] text-[36px] leading-[42px] font-bold text-[#1F2937]">
-            A little time.
-            <br />
-            A lot of good.
-          </h1>
-          <p className="text-base leading-[22px] text-[#6B7280]">Sign in to find your next way to give back.</p>
-        </div>
+        <h1 className="text-base leading-[22px] text-[#6B7280]">Sign in to find your next way to give back.</h1>
         <div className="flex flex-col gap-4">
           <TextField
             label="Email"
