@@ -1,4 +1,4 @@
-import { Building2, HandHeart } from 'lucide-react'
+import { Building2, HandHeart, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, useNavigate, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth.js'
@@ -206,7 +206,8 @@ export function SignUpPage({ role }) {
             </div>
             {error ? <p className="text-base leading-[22px] text-[#B91C1C]">{error}</p> : null}
             <div className="flex flex-col gap-3">
-              <PrimaryButton type="submit" disabled={pending}>
+              <PrimaryButton type="submit" disabled={pending} aria-busy={pending}>
+                {pending ? <LoaderCircle size={20} className="animate-spin" aria-hidden /> : null}
                 Create account
               </PrimaryButton>
               <SecondaryButton type="button" onClick={goToRole}>
