@@ -131,6 +131,7 @@ export function SignUpPage({ role }) {
           </div>
 
           <div className="signup-step-panel flex flex-col gap-4" aria-hidden={step !== 2} inert={step !== 2}>
+            <h1 className="text-lg leading-6 font-normal text-[#1F2937]">A few details to get started.</h1>
             <div className="flex items-center gap-2">
               <span className="text-base leading-[22px] text-[#6B7280]">Signing up as</span>
               <RoleTag>
