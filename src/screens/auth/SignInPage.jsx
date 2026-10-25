@@ -1,3 +1,4 @@
+import { LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import volunteersTogether from '../../assets/volunteers-together.png'
@@ -62,7 +63,8 @@ export function SignInPage() {
       </div>
       {error ? <p className="text-base leading-[22px] text-[#B91C1C]">{error}</p> : null}
       <div className="flex flex-col gap-3">
-        <PrimaryButton type="submit" disabled={pending}>
+        <PrimaryButton type="submit" disabled={pending} aria-busy={pending}>
+          {pending ? <LoaderCircle size={20} className="animate-spin" aria-hidden /> : null}
           Sign in
         </PrimaryButton>
         <SecondaryButton type="button" onClick={() => navigate(signUpPath('volunteer'))}>

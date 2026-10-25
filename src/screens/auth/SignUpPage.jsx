@@ -47,6 +47,7 @@ export function SignUpPage({ role }) {
   }
 
   const roleLabel = role === 'coordinator' ? 'Coordinator' : 'Volunteer'
+  const RoleIcon = role === 'coordinator' ? Building2 : HandHeart
 
   function patchDraft(updates) {
     onDraftChange({ ...draft, ...updates })
@@ -132,7 +133,10 @@ export function SignUpPage({ role }) {
           <div className="signup-step-panel flex flex-col gap-4" aria-hidden={step !== 2} inert={step !== 2}>
             <div className="flex items-center gap-2">
               <span className="text-base leading-[22px] text-[#6B7280]">Signing up as</span>
-              <RoleTag>{roleLabel}</RoleTag>
+              <RoleTag>
+                <RoleIcon size={16} className="shrink-0 text-[#0F766E]" aria-hidden />
+                {roleLabel}
+              </RoleTag>
             </div>
             <div className="flex flex-col gap-3">
               {role === 'volunteer' ? (

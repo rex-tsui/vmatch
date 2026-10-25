@@ -32,7 +32,7 @@ export function PrimaryButton({ children, ...props }) {
   return (
     <button
       type="button"
-      className="w-full rounded-lg bg-[#0F766E] px-4 py-3.5 text-base leading-[22px] font-semibold text-white disabled:opacity-60"
+      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-4 py-3.5 text-base leading-[22px] font-semibold text-white disabled:opacity-60"
       {...props}
     >
       {children}
