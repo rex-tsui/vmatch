@@ -59,11 +59,8 @@ function matchesQuery(activity, query) {
 function HomeActivityCard({ activity }) {
   return (
     <article className="overflow-hidden rounded-xl bg-white shadow-sm">
-      <div className="relative h-[148px]">
+      <div className="h-[148px]">
         <img src={activity.photo} alt={activity.alt} className="size-full object-cover" />
-        <span className="absolute top-3 right-3 rounded-full bg-[#F0FDFA] px-2.5 py-1 text-xs leading-4 text-[#115E59]">
-          Open
-        </span>
       </div>
       <div className="flex flex-col gap-2 p-3.5">
         <h2 className="text-lg leading-6 font-semibold text-[#1F2937]">{activity.title}</h2>
