@@ -7,8 +7,8 @@ export const shiftCardMetaClass = 'text-sm leading-5'
 export function DateBadge({ day, month }) {
   return (
     <div className="flex h-[90px] w-20 shrink-0 flex-col items-center justify-center rounded-lg bg-[#F8F1EB]">
-      <span className="text-lg leading-none font-bold text-[#1F2937]">{day}</span>
-      <span className="mt-1 text-[10px] font-semibold tracking-wide text-[#9A5B3C]">{month}</span>
+      <span className="text-xl leading-none font-bold text-[#1F2937]">{day}</span>
+      <span className="mt-1 text-xs font-semibold tracking-wide text-[#9A5B3C]">{month}</span>
     </div>
   )
 }
