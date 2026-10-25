@@ -50,9 +50,7 @@ export function AuthLayout() {
         />
       }
     >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <Outlet context={{ draft, onDraftChange: setDraft }} />
-      </div>
+      <Outlet context={{ draft, onDraftChange: setDraft }} />
     </PhoneShell>
   )
 }

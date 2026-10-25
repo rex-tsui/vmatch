@@ -94,8 +94,8 @@ export function SignUpPage({ role }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col px-6 py-6">
-      <div className="signup-step-viewport min-h-0 flex-1">
+    <form onSubmit={onSubmit} className="flex flex-col px-6 py-6">
+      <div className="signup-step-viewport">
         <div className="signup-step-track" data-step={step} data-direction={slideDirection}>
           <div className="signup-step-panel flex flex-col gap-6" aria-hidden={step !== 1} inert={step !== 1}>
             <div className="flex flex-col gap-2">
