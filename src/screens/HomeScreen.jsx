@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Calendar, Clock, Filter, FilterX, LogIn, Quote, Search } from 'lucide-react'
+import { Calendar, Clock, Filter, FilterX, Quote, Search } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import beachPhoto from '../assets/home-beach.jpg'
 import nicolaHarrisAvatar from '../assets/nicola-harris.jpg'
@@ -150,16 +150,7 @@ export function HomeScreen() {
 
   return (
     <PhoneShell
-      header={
-        <AppHeader
-          showBrand
-          trailing={
-            <Link to={signInPath()} aria-label="Sign in" className="text-[#1F2937]">
-              <LogIn size={24} strokeWidth={1.75} />
-            </Link>
-          }
-        />
-      }
+      header={<AppHeader showBrand />}
       footer={
         <div className="border-t border-[#E5E7EB] bg-white px-6 pt-4 pb-[env(safe-area-inset-bottom)]">
           <div className="flex flex-col gap-3 pb-4">
@@ -248,12 +239,7 @@ export function HomeScreen() {
         )}
 
         <section aria-label="From the community" className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">From the community</h2>
-            <p className="text-base leading-[22px] text-[#6B7280]">
-              Read how neighbours use Vmatch.
-            </p>
-          </div>
+          <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">From the community</h2>
           <div className="flex flex-col gap-3.5">
             {communityVoices.map((voice) => (
               <CommunityVoiceCard key={voice.id} {...voice} />

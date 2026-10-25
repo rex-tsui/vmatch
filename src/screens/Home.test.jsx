@@ -47,7 +47,9 @@ describe('home screen', () => {
     expect(screen.getByPlaceholderText('Gardening in Sai Kung')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Brighton Beach Clean-Up' })).toBeInTheDocument()
     expect(screen.getByText('One community for volunteers & coordinators.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
+    expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Read how neighbours use Vmatch.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/volunteer/sign-up')
 
     const community = screen.getByRole('region', { name: 'From the community' })
