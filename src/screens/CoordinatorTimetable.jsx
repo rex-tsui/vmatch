@@ -36,18 +36,20 @@ export function CoordinatorTimetable() {
       <div className="bg-white px-6 pt-2 pb-6">
         <PageTitle schedule>Timetable</PageTitle>
       </div>
-      <div className="flex flex-col gap-4 px-6 py-6">
+      <div className="flex flex-col gap-5 px-6 py-6">
         <WeekCalendar />
         <ShiftCount count={coordinatorShifts.length} />
-        {coordinatorShifts.map((shift) => (
-          <ShiftCard key={shift.id} day={shift.day} month={shift.month} title={shift.title}>
-            <p className="text-sm leading-5 text-[#6B7280]">
-              {shift.volunteer} · {shift.role}
-            </p>
-            <p className="text-sm leading-5 text-[#6B7280]">{shift.when}</p>
-            <p className="text-sm font-semibold text-[#0F766E]">{shift.people}</p>
-          </ShiftCard>
-        ))}
+        <div className="flex flex-col gap-3.5">
+          {coordinatorShifts.map((shift) => (
+            <ShiftCard key={shift.id} day={shift.day} month={shift.month} title={shift.title}>
+              <p className="text-sm leading-5 text-[#6B7280]">
+                {shift.volunteer} · {shift.role}
+              </p>
+              <p className="text-sm leading-5 text-[#6B7280]">{shift.when}</p>
+              <p className="text-sm font-semibold text-[#0F766E]">{shift.people}</p>
+            </ShiftCard>
+          ))}
+        </div>
       </div>
     </>
   )

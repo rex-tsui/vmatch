@@ -55,6 +55,7 @@ export function VolunteerProfile() {
             ) : null}
           </div>
         </div>
+        <PrimaryButton onClick={() => navigate('/volunteer/profile/edit')}>Edit profile</PrimaryButton>
         <section className="flex flex-col gap-5 rounded-xl bg-white p-5 shadow-sm">
           <Detail title="About me">{session.about}</Detail>
           <Detail title="Preferred districts">{dottedList(session.districts)}</Detail>
@@ -65,7 +66,6 @@ export function VolunteerProfile() {
           <Detail title="Time of day">{dottedList(session.timeOfDay)}</Detail>
           <Detail title="Volunteering experience">{session.experience}</Detail>
         </section>
-        <PrimaryButton onClick={() => navigate('/volunteer/profile/edit')}>Edit profile</PrimaryButton>
       </div>
     </>
   )

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Calendar, Clock, LogIn } from 'lucide-react'
+import { Calendar, Clock, Filter, FilterX, LogIn, Search } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import beachPhoto from '../assets/home-beach.jpg'
 import featuredPhoto from '../assets/home-featured.jpg'
@@ -11,7 +11,7 @@ import { LocationLine } from '../components/LocationLine.jsx'
 import { PhoneShell } from '../components/PhoneShell.jsx'
 import { signInPath, signUpPath } from '../lib/accounts.js'
 
-const filters = ['All', 'Environment', 'Food security', 'Older adults']
+const causeFilters = ['Environment', 'Food security', 'Older adults']
 
 const homeActivities = [
   {
@@ -98,7 +98,7 @@ export function HomeScreen() {
         <AppHeader
           showBrand
           trailing={
-            <Link to={signInPath('volunteer')} aria-label="Sign in" className="text-[#1F2937]">
+            <Link to={signInPath()} aria-label="Sign in" className="text-[#1F2937]">
               <LogIn size={24} strokeWidth={1.75} />
             </Link>
           }
@@ -122,22 +122,39 @@ export function HomeScreen() {
           </div>
         </section>
 
-        <div className="flex flex-col gap-2">
-          <label htmlFor="home-search" className="text-base leading-[22px] font-semibold text-[#1F2937]">
-            Find an activity
-          </label>
+        <div className="relative">
+          <Search
+            size={20}
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#0F766E]"
+            aria-hidden
+          />
           <input
             id="home-search"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Gardening in Sai Kung"
-            className="w-full min-w-0 rounded-lg border border-[#D1D5DB] bg-white px-3 py-1.5 text-base leading-[22px] text-[#374151] outline-none placeholder:text-[#6B7280] focus:border-[#0F766E]"
+            aria-label="Search activities"
+            className="w-full min-w-0 rounded-lg border border-[#D1D5DB] bg-white py-1.5 pr-3 pl-10 text-base leading-[22px] text-[#374151] outline-none placeholder:text-[#6B7280] focus:border-[#0F766E]"
           />
         </div>
 
-        <div className="flex gap-1.5" role="group" aria-label="Filter activities">
-          {filters.map((name) => {
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter activities">
+          <span className="flex size-7 shrink-0 items-center justify-center text-[#9A5B3C]">
+            {filter === 'All' ? (
+              <Filter size={20} strokeWidth={1.75} aria-hidden />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setFilter('All')}
+                aria-label="Clear filter"
+                className="flex size-7 items-center justify-center text-[#9A5B3C]"
+              >
+                <FilterX size={20} strokeWidth={1.75} />
+              </button>
+            )}
+          </span>
+          {causeFilters.map((name) => {
             const selected = name === filter
             return (
               <button
@@ -145,7 +162,7 @@ export function HomeScreen() {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => setFilter(name)}
-                className={`rounded-full px-2.5 py-1 text-[13px] leading-4 ${
+                className={`rounded-full border border-[#9A5B3C] px-2.5 py-1 text-[13px] leading-4 ${
                   selected ? 'bg-[#9A5B3C] text-white' : 'bg-[#F8F1EB] text-[#9A5B3C]'
                 }`}
               >
@@ -162,7 +179,7 @@ export function HomeScreen() {
         )}
 
         <div className="flex flex-col gap-3">
-          <PrimaryButton onClick={() => navigate(signInPath('volunteer'))}>Sign in</PrimaryButton>
+          <PrimaryButton onClick={() => navigate(signInPath())}>Sign in</PrimaryButton>
           <SecondaryButton onClick={() => navigate(signUpPath('volunteer'))}>Create an account</SecondaryButton>
           <p className="text-center text-sm leading-5 text-[#6B7280]">
             One community for volunteers & coordinators.
