@@ -38,7 +38,7 @@ export function SignInPage() {
             className="size-full object-cover"
           />
         </div>
-        <h1 className="text-lg leading-6 font-bold text-[#1F2937]">
+        <h1 className="text-lg leading-6 font-normal text-[#1F2937]">
           Sign in to find your next way to give back.
         </h1>
         <div className="flex flex-col gap-4">
