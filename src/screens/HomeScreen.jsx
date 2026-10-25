@@ -82,17 +82,17 @@ function matchesQuery(activity, query) {
 
 function CommunityVoiceCard({ quote, name, role, organisation }) {
   return (
-    <article className="flex flex-col gap-2 rounded-xl bg-white p-3.5 shadow-sm">
-      <div className="flex flex-col gap-1">
+    <article className="flex flex-col gap-3 rounded-xl bg-white p-3.5 shadow-sm">
+      <div className="flex flex-col gap-1.5">
         <Quote size={18} className="text-[#0F766E]" aria-hidden />
-        <p className="text-base leading-[22px] text-pretty text-[#374151]">{quote}</p>
+        <p className="text-base leading-[26px] text-pretty text-[#374151]">{quote}</p>
       </div>
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           {name ? <span className="text-sm font-semibold text-[#1F2937]">{name}</span> : null}
           {role ? <RoleTag>{role}</RoleTag> : null}
         </div>
-        {organisation ? <p className="text-sm leading-5 text-[#6B7280]">{organisation}</p> : null}
+        {organisation ? <p className="text-sm leading-6 text-[#6B7280]">{organisation}</p> : null}
       </div>
     </article>
   )
