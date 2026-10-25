@@ -1,6 +1,6 @@
 import { PageTitle } from '../components/PageTitle.jsx'
 import { Description, SectionHeading } from '../components/Section.jsx'
-import { ShiftCard, ShiftCount } from '../components/ShiftCard.jsx'
+import { ShiftCard, ShiftCount, shiftCardMetaClass } from '../components/ShiftCard.jsx'
 import { coordinatorShifts, coordinatorWeek } from '../lib/timetable.js'
 
 function WeekCalendar() {
@@ -42,11 +42,11 @@ export function CoordinatorTimetable() {
         <div className="flex flex-col gap-3.5">
           {coordinatorShifts.map((shift) => (
             <ShiftCard key={shift.id} day={shift.day} month={shift.month} title={shift.title}>
-              <p className="text-sm leading-5 text-[#6B7280]">
+              <p className={`${shiftCardMetaClass} text-[#6B7280]`}>
                 {shift.volunteer} · {shift.role}
               </p>
-              <p className="text-sm leading-5 text-[#6B7280]">{shift.when}</p>
-              <p className="text-sm font-semibold text-[#0F766E]">{shift.people}</p>
+              <p className={`${shiftCardMetaClass} text-[#6B7280]`}>{shift.when}</p>
+              <p className={`${shiftCardMetaClass} font-semibold text-[#0F766E]`}>{shift.people}</p>
             </ShiftCard>
           ))}
         </div>

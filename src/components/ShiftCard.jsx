@@ -1,6 +1,9 @@
 import { CountBadge } from './AppHeader.jsx'
 import { SectionHeading } from './Section.jsx'
 
+export const shiftCardTitleClass = 'text-lg leading-6 font-semibold text-[#1F2937]'
+export const shiftCardMetaClass = 'text-sm leading-5'
+
 export function DateBadge({ day, month }) {
   return (
     <div className="flex h-[90px] w-20 shrink-0 flex-col items-center justify-center rounded-lg bg-[#F8F1EB]">
@@ -15,7 +18,7 @@ export function ShiftCard({ day, month, title, children }) {
     <article className="flex items-center gap-3.5 rounded-xl bg-white p-3.5 shadow-sm">
       <DateBadge day={day} month={month} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h3 className="text-lg leading-6 font-semibold text-[#1F2937]">{title}</h3>
+        <h3 className={shiftCardTitleClass}>{title}</h3>
         {children}
       </div>
     </article>

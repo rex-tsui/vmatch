@@ -25,6 +25,22 @@ body {
   background: #e5e7eb;
   color: #1f2937;
   font-family: var(--font-sans);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+img {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+input,
+textarea,
+.select-text {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 #root {
