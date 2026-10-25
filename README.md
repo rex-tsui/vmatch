@@ -62,3 +62,13 @@ Each sprint lasts one week and adds the smallest piece a person can use. A story
 Scope, screen names, colours, and the glossary are in [docs/design-plan.md](docs/design-plan.md).
 
 Wireframes: [Volunteer app wireframes](https://www.figma.com/design/CgHj1798qvck1jyHJhFRE3/Volunteer-app-wireframes?node-id=71-2)
+
+## Credits
+
+Community story portraits on the guest home come from [Untitled UI’s free avatars](https://www.untitledui.com/avatars). The photos are sourced from Unsplash and Pexels and are free for commercial use under the [Unsplash license](https://unsplash.com/license) and the [Pexels license](https://www.pexels.com/license/). They are used in the app only, not republished as a UI kit.
+
+| Story name | File | Photographer | Source |
+| --- | --- | --- | --- |
+| Elena Ho | `nicola-harris.jpg` | [Foto Sushi](https://unsplash.com/photos/jKuch64WZ_o) | Unsplash |
+| Alex Wong | `olly-schroeder.jpg` | [Ketut Subiyanto](https://www.pexels.com/photo/man-wearing-his-black-suit-on-white-background-4965012/) | Pexels |
+| Maya Chan | `katy-fuller.jpg` | [Đỗ Ngọc Tú Quyên](https://www.pexels.com/photo/photo-of-a-woman-smiling-1520760/) | Pexels |

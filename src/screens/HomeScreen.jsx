@@ -2,9 +2,12 @@ import { useState } from 'react'
 import { Calendar, Clock, Filter, FilterX, LogIn, Quote, Search } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import beachPhoto from '../assets/home-beach.jpg'
+import nicolaHarrisAvatar from '../assets/nicola-harris.jpg'
 import featuredPhoto from '../assets/home-featured.jpg'
 import gardenPhoto from '../assets/home-garden.jpg'
 import treesPhoto from '../assets/home-trees.jpg'
+import katyFullerAvatar from '../assets/katy-fuller.jpg'
+import ollySchroederAvatar from '../assets/olly-schroeder.jpg'
 import { AppHeader, RoleTag } from '../components/AppHeader.jsx'
 import { PrimaryButton, SecondaryButton } from '../components/Fields.jsx'
 import { LocationLine } from '../components/LocationLine.jsx'
@@ -20,6 +23,7 @@ const communityVoices = [
     name: 'Elena Ho',
     role: 'Coordinator',
     organisation: 'Sham Shui Po Community Centre',
+    avatar: nicolaHarrisAvatar,
   },
   {
     id: 'coordinator',
@@ -27,6 +31,7 @@ const communityVoices = [
     name: 'Alex Wong',
     role: 'Coordinator',
     organisation: 'Neighbourhood Collective',
+    avatar: ollySchroederAvatar,
   },
   {
     id: 'volunteer',
@@ -34,6 +39,7 @@ const communityVoices = [
     name: 'Maya Chan',
     role: 'Volunteer',
     organisation: null,
+    avatar: katyFullerAvatar,
   },
 ]
 
@@ -80,19 +86,30 @@ function matchesQuery(activity, query) {
   return words.some((word) => haystack.includes(word))
 }
 
-function CommunityVoiceCard({ quote, name, role, organisation }) {
+function CommunityVoiceCard({ quote, name, role, organisation, avatar }) {
   return (
     <article className="flex flex-col gap-3 rounded-xl bg-white p-3.5 shadow-sm">
       <div className="flex flex-col gap-1.5">
         <Quote size={18} className="text-[#0F766E]" aria-hidden />
         <p className="text-base leading-[26px] text-pretty text-[#374151]">{quote}</p>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          {name ? <span className="text-sm font-semibold text-[#1F2937]">{name}</span> : null}
-          {role ? <RoleTag>{role}</RoleTag> : null}
+      <div className="flex items-center gap-3">
+        {avatar ? (
+          <img
+            src={avatar}
+            alt=""
+            width="40"
+            height="40"
+            className="size-10 shrink-0 rounded-full object-cover ring-1 ring-[#E5E7EB]"
+          />
+        ) : null}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {name ? <span className="text-sm font-semibold text-[#1F2937]">{name}</span> : null}
+            {role ? <RoleTag>{role}</RoleTag> : null}
+          </div>
+          {organisation ? <p className="text-sm leading-6 text-[#6B7280]">{organisation}</p> : null}
         </div>
-        {organisation ? <p className="text-sm leading-6 text-[#6B7280]">{organisation}</p> : null}
       </div>
     </article>
   )

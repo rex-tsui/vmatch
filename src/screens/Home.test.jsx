@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '../App.jsx'
@@ -48,6 +48,12 @@ describe('home screen', () => {
     expect(screen.getByRole('heading', { name: 'Brighton Beach Clean-Up' })).toBeInTheDocument()
     expect(screen.getByText('One community for volunteers & coordinators.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
+
+    const community = screen.getByRole('region', { name: 'From the community' })
+    expect(within(community).getByText('Elena Ho')).toBeInTheDocument()
+    expect(within(community).getByText('Alex Wong')).toBeInTheDocument()
+    expect(within(community).getByText('Maya Chan')).toBeInTheDocument()
+    expect(within(community).getAllByRole('presentation')).toHaveLength(3)
   })
 
   it('filters activities and opens sign-in', async () => {
