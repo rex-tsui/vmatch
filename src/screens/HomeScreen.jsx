@@ -1,17 +1,41 @@
 import { useState } from 'react'
-import { Calendar, Clock, Filter, FilterX, LogIn, Search } from 'lucide-react'
+import { Calendar, Clock, Filter, FilterX, LogIn, Quote, Search } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import beachPhoto from '../assets/home-beach.jpg'
 import featuredPhoto from '../assets/home-featured.jpg'
 import gardenPhoto from '../assets/home-garden.jpg'
 import treesPhoto from '../assets/home-trees.jpg'
-import { AppHeader } from '../components/AppHeader.jsx'
+import { AppHeader, RoleTag } from '../components/AppHeader.jsx'
 import { PrimaryButton, SecondaryButton } from '../components/Fields.jsx'
 import { LocationLine } from '../components/LocationLine.jsx'
 import { PhoneShell } from '../components/PhoneShell.jsx'
 import { signInPath, signUpPath } from '../lib/accounts.js'
 
 const causeFilters = ['Environment', 'Food security', 'Older adults']
+
+const communityVoices = [
+  {
+    id: 'partner',
+    quote: "We needed help for Saturday's pantry. We listed the shift on Vmatch. Neighbours came, and we packed it all.",
+    name: 'Elena Ho',
+    role: 'Coordinator',
+    organisation: 'Sham Shui Po Community Centre',
+  },
+  {
+    id: 'coordinator',
+    quote: 'When I have an activity, I post it. People sign up on Vmatch themselves. Then I can see who is coming.',
+    name: 'Alex Wong',
+    role: 'Coordinator',
+    organisation: 'Neighbourhood Collective',
+  },
+  {
+    id: 'volunteer',
+    quote: 'I look for a free morning on Vmatch. If it fits my week, I just join.',
+    name: 'Maya Chan',
+    role: 'Volunteer',
+    organisation: null,
+  },
+]
 
 const homeActivities = [
   {
@@ -54,6 +78,24 @@ function matchesQuery(activity, query) {
   if (words.length === 0) return true
   const haystack = `${activity.title} ${activity.district} ${activity.cause} ${activity.keywords}`.toLowerCase()
   return words.some((word) => haystack.includes(word))
+}
+
+function CommunityVoiceCard({ quote, name, role, organisation }) {
+  return (
+    <article className="flex flex-col gap-3 rounded-xl bg-white p-3.5 shadow-sm">
+      <div className="flex flex-col gap-1.5">
+        <Quote size={18} className="text-[#0F766E]" aria-hidden />
+        <p className="text-base leading-[26px] text-pretty text-[#374151]">{quote}</p>
+      </div>
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {name ? <span className="text-sm font-semibold text-[#1F2937]">{name}</span> : null}
+          {role ? <RoleTag>{role}</RoleTag> : null}
+        </div>
+        {organisation ? <p className="text-sm leading-5 text-[#6B7280]">{organisation}</p> : null}
+      </div>
+    </article>
+  )
 }
 
 function HomeActivityCard({ activity }) {
@@ -174,6 +216,20 @@ export function HomeScreen() {
         ) : (
           <p className="text-sm leading-5 text-[#6B7280]">No activities match that search.</p>
         )}
+
+        <section aria-label="From the community" className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
+            <h2 className="text-lg font-semibold leading-[22px] text-[#1F2937]">From the community</h2>
+            <p className="text-base leading-[22px] text-[#6B7280]">
+              Read how neighbours use Vmatch.
+            </p>
+          </div>
+          <div className="flex flex-col gap-3.5">
+            {communityVoices.map((voice) => (
+              <CommunityVoiceCard key={voice.id} {...voice} />
+            ))}
+          </div>
+        </section>
 
         <div className="flex flex-col gap-3">
           <PrimaryButton onClick={() => navigate(signInPath())}>Sign in</PrimaryButton>
