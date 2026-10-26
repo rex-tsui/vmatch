@@ -13,6 +13,14 @@ function fromRow(row) {
     id: row.profile_id,
     name: row.full_name,
     role: row.profile_role[0].toUpperCase() + row.profile_role.slice(1),
+    districts: row.districts ?? '',
+    skills: row.skills ?? '',
+    languages: row.languages ?? '',
+    causes: row.causes ?? '',
+    days: row.days ?? '',
+    timeOfDay: row.time_of_day ?? '',
+    about: row.about ?? '',
+    experience: row.experience ?? '',
   }
 }
 

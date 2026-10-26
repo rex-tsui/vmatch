@@ -30,7 +30,7 @@ function formatDateRange(start, end) {
   const startYear = start.slice(0, 4)
   const endYear = end.slice(0, 4)
   const startText = format(start, { day: 'numeric', month: 'short' })
-  const endText = format(end, { weekday: 'long', day: 'numeric', month: 'short' })
+  const endText = format(end, { day: 'numeric', month: 'short' })
   return startYear === endYear
     ? `${startText} – ${endText} ${endYear}`
     : `${startText} ${startYear} – ${endText} ${endYear}`

@@ -41,7 +41,7 @@ describe('activity store', () => {
         createdBy: 'coordinator-uuid',
         dateKey: '2026-10-18',
         endDate: '2026-10-20',
-        date: 'Oct 18 – Tuesday, Oct 20 2026',
+        date: 'Oct 18 – Oct 20 2026',
         time: '9:00 AM – 5:00 PM',
         capacity: 12,
       }),
@@ -49,6 +49,17 @@ describe('activity store', () => {
     expect(client.from).toHaveBeenCalledWith('activity')
     expect(query.eq).toHaveBeenCalledWith('created_by', 'coordinator-uuid')
     expect(query.order).toHaveBeenCalledWith('start_date')
+  })
+
+  it('keeps the weekday for a single-day activity', async () => {
+    const { client } = mockClient({
+      data: [{ ...activityRow, start_date: '2026-10-18', end_date: '2026-10-18' }],
+    })
+    const store = createActivityStore({ client })
+
+    expect((await store.listForCoordinator('coordinator-uuid'))[0].date).toBe(
+      'Sunday, Oct 18, 2026',
+    )
   })
 
   it('loads published database activities for volunteers', async () => {

@@ -6,6 +6,7 @@ import { weekdays } from '../lib/timetable.js'
 import { createActivityStore } from '../lib/activityStore.js'
 import { createShiftAssignmentStore } from '../lib/shiftAssignments.js'
 import { createVolunteerStore } from '../lib/volunteers.js'
+import { dottedList } from '../lib/accounts.js'
 import { useLocation, useNavigate } from 'react-router-dom'
 const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => {
   const hours = Math.floor(index / 2)
@@ -309,13 +310,13 @@ function Calendar({ activity, activities }) {
         )
           ? current
           : [
-              ...current,
-              {
-                id: globalThis.crypto.randomUUID(),
-                type: 'removeActivityShift',
-                assignment,
-              },
-            ],
+            ...current,
+            {
+              id: globalThis.crypto.randomUUID(),
+              type: 'removeActivityShift',
+              assignment,
+            },
+          ],
       )
     }
     setDeleteConfirmation(false)
@@ -367,7 +368,7 @@ function Calendar({ activity, activities }) {
     setShiftRepeats(Boolean(assignment?.repeatUntil))
     setRepeatUntil(
       assignment?.repeatUntil ??
-        clampDate(addDays(shift.date, 7), shiftActivity.dateKey, shiftActivity.endDate || shiftActivity.dateKey),
+      clampDate(addDays(shift.date, 7), shiftActivity.dateKey, shiftActivity.endDate || shiftActivity.dateKey),
     )
     setRemarks(assignment?.remarks ?? shift.remarks ?? '')
     setShiftVolunteerId(assignment?.volunteerId ?? shift.volunteerId ?? '')
@@ -476,8 +477,8 @@ function Calendar({ activity, activities }) {
             items:
               operation.type === 'update'
                 ? current.items.map((item) =>
-                    item.id === operation.assignment.id ? saved : item,
-                  )
+                  item.id === operation.assignment.id ? saved : item,
+                )
                 : [...current.items, saved],
             excludedActivityShifts: current.excludedActivityShifts,
             error: '',
@@ -696,152 +697,152 @@ function Calendar({ activity, activities }) {
           </div>
         </div>
       ) : (
-      <>
-      <div className="mt-4 overflow-hidden rounded-xl border border-[#D1D5DB]">
-        <div className="grid grid-cols-7 bg-[#F3F4F6]">
-          {weekdays.map((day) => (
-            <span
-              key={day}
-              className="border-r border-b border-[#D1D5DB] py-2 text-center text-[11px] font-semibold tracking-wide text-[#6B7280] last:border-r-0"
-            >
-              {day.toUpperCase()}
-            </span>
-          ))}
-        </div>
-        <div className="grid grid-cols-7">
-          {days.map((day) => {
-            const key = dateKey(day)
-            const inMonth = day.getMonth() === month.getMonth()
-            const inActivityDateRange =
-              key >= activity.dateKey && key <= (activity.endDate || activity.dateKey)
-            const shifts = visibleShifts(day)
-            const selected = selectedDate === key
-            const contents = (
-              <>
+        <>
+          <div className="mt-4 overflow-hidden rounded-xl border border-[#D1D5DB]">
+            <div className="grid grid-cols-7 bg-[#F3F4F6]">
+              {weekdays.map((day) => (
                 <span
-                  className={`text-sm font-medium ${inMonth ? 'text-[#1F2937]' : 'text-[#9CA3AF]'
-                    }`}
+                  key={day}
+                  className="border-r border-b border-[#D1D5DB] py-2 text-center text-[11px] font-semibold tracking-wide text-[#6B7280] last:border-r-0"
                 >
-                  {day.getDate()}
+                  {day.toUpperCase()}
                 </span>
-                <span className="mt-1 flex w-full flex-col gap-1">
-                  {shifts.slice(0, 2).map((shift) => (
-                    editing ? (
-                      <span
-                        key={shift.id}
-                        title={`${shift.volunteer?.name ?? 'Volunteer'} · ${shift.time}`}
-                        className="truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-[9px] font-medium leading-tight text-[#9A5B3C]"
-                      >
-                        {shift.volunteer?.name ?? 'Volunteer'} · {shift.time}
-                      </span>
-                    ) : (
-                      <button
-                        key={shift.id}
-                        type="button"
-                        title={`${shift.volunteer?.name ?? 'Volunteer'} · ${shift.time}`}
-                        aria-label={`${shift.volunteer?.name ?? 'Volunteer'}, ${shift.time}`}
-                        onClick={() => setDetailsDate(key)}
-                        className="w-full truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-left text-[9px] font-medium leading-tight text-[#9A5B3C]"
-                      >
-                        {shift.volunteer?.name ?? 'Volunteer'} · {shift.time}
-                      </button>
-                    )
-                  ))}
-                  {shifts.length > 2 ? (
-                    editing ? (
-                      <span className="text-[10px] text-[#6B7280]">+{shifts.length - 2}</span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setDetailsDate(key)}
-                        aria-label={`Show all ${shifts.length} shifts`}
-                        className="text-left text-[10px] text-[#0F766E]"
-                      >
-                        +{shifts.length - 2} more
-                      </button>
-                    )
-                  ) : null}
-                </span>
-              </>
-            )
-            const cellClass = `flex min-h-[74px] min-w-0 flex-col items-start border-r border-b border-[#D1D5DB] p-1.5 text-left last:border-r-0 ${inMonth ? 'bg-white' : 'bg-[#F3F4F6]'
-              } ${selected ? 'ring-2 ring-inset ring-[#0F766E]' : ''}`
-
-            return editing && inMonth ? (
-              <div
-                key={key}
-                className={`${cellClass} relative p-0`}
-              >
-                <button
-                  type="button"
-                  disabled={!inActivityDateRange}
-                  aria-label={`Add shift on ${new Intl.DateTimeFormat('en', {
-                    weekday: 'long',
-                    month: 'long',
-                    day: 'numeric',
-                  }).format(day)}`}
-                  onClick={() => openAddShift(key)}
-                  className="absolute inset-0 disabled:cursor-not-allowed"
-                />
-                <span className="pointer-events-none relative z-10 p-1.5 text-sm font-medium text-[#1F2937]">
-                  {day.getDate()}
-                </span>
-                <span className="relative z-10 flex w-full flex-col gap-1 px-1.5 pb-1.5">
-                  {shifts.map((shift) => (
-                    <button
-                      key={shift.id}
-                      type="button"
-                      title={`${shift.volunteer?.name ?? 'Volunteer'} · ${shift.time}`}
-                      aria-label={`Edit shift: ${shift.volunteer?.name ?? 'Volunteer'}, ${shift.time}`}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        openEditShift(shift)
-                      }}
-                      className="w-full truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-left text-[9px] font-medium leading-tight text-[#9A5B3C]"
+              ))}
+            </div>
+            <div className="grid grid-cols-7">
+              {days.map((day) => {
+                const key = dateKey(day)
+                const inMonth = day.getMonth() === month.getMonth()
+                const inActivityDateRange =
+                  key >= activity.dateKey && key <= (activity.endDate || activity.dateKey)
+                const shifts = visibleShifts(day)
+                const selected = selectedDate === key
+                const contents = (
+                  <>
+                    <span
+                      className={`text-sm font-medium ${inMonth ? 'text-[#1F2937]' : 'text-[#9CA3AF]'
+                        }`}
                     >
-                      {shift.volunteer?.name ?? 'Volunteer'} · {shift.time}
-                    </button>
-                  ))}
-                </span>
-              </div>
-            ) : (
-              <div key={key} className={cellClass} aria-label={key}>
-                {contents}
-              </div>
-            )
-          })}
-        </div>
-      </div>
-      {visibleCalendarShifts.length ? (
-        <section aria-label="Assigned shifts for visible calendar dates" className="mt-4">
-          <h3 className="mb-2 text-sm font-semibold text-[#1F2937]">Assigned shifts</h3>
-          <ul className="flex flex-col gap-2">
-            {visibleCalendarShifts.map((shift) => (
-              <li
-                key={`${shift.id}-${shift.occurrenceDate}`}
-                className="flex items-start justify-between gap-3 rounded-lg bg-[#F8F1EB] px-3 py-2"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-medium text-[#1F2937]">
-                    {shift.volunteer?.name ?? 'Volunteer'}
-                  </span>
-                  <span className="block text-xs text-[#6B7280]">
-                    {new Intl.DateTimeFormat('en', {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                    }).format(new Date(`${shift.occurrenceDate}T12:00:00`))}
-                  </span>
-                </span>
-                <span className="shrink-0 text-sm font-semibold text-[#9A5B3C]">
-                  {shift.time}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      </>
+                      {day.getDate()}
+                    </span>
+                    <span className="mt-1 flex w-full flex-col gap-1">
+                      {shifts.slice(0, 2).map((shift) => (
+                        editing ? (
+                          <span
+                            key={shift.id}
+                            title={`${shift.volunteer?.name ?? 'Volunteer'} · ${shift.time}`}
+                            className="truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-[9px] font-medium leading-tight text-[#9A5B3C]"
+                          >
+                            {shift.volunteer?.name ?? 'Volunteer'} · {shift.time}
+                          </span>
+                        ) : (
+                          <button
+                            key={shift.id}
+                            type="button"
+                            title={`${shift.volunteer?.name ?? 'Volunteer'} · ${shift.time}`}
+                            aria-label={`${shift.volunteer?.name ?? 'Volunteer'}, ${shift.time}`}
+                            onClick={() => setDetailsDate(key)}
+                            className="w-full truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-left text-[9px] font-medium leading-tight text-[#9A5B3C]"
+                          >
+                            {shift.volunteer?.name ?? 'Volunteer'} · {shift.time}
+                          </button>
+                        )
+                      ))}
+                      {shifts.length > 2 ? (
+                        editing ? (
+                          <span className="text-[10px] text-[#6B7280]">+{shifts.length - 2}</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setDetailsDate(key)}
+                            aria-label={`Show all ${shifts.length} shifts`}
+                            className="text-left text-[10px] text-[#0F766E]"
+                          >
+                            +{shifts.length - 2} more
+                          </button>
+                        )
+                      ) : null}
+                    </span>
+                  </>
+                )
+                const cellClass = `flex min-h-[74px] min-w-0 flex-col items-start border-r border-b border-[#D1D5DB] p-1.5 text-left last:border-r-0 ${inMonth ? 'bg-white' : 'bg-[#F3F4F6]'
+                  } ${selected ? 'ring-2 ring-inset ring-[#0F766E]' : ''}`
+
+                return editing && inMonth ? (
+                  <div
+                    key={key}
+                    className={`${cellClass} relative p-0`}
+                  >
+                    <button
+                      type="button"
+                      disabled={!inActivityDateRange}
+                      aria-label={`Add shift on ${new Intl.DateTimeFormat('en', {
+                        weekday: 'long',
+                        month: 'long',
+                        day: 'numeric',
+                      }).format(day)}`}
+                      onClick={() => openAddShift(key)}
+                      className="absolute inset-0 disabled:cursor-not-allowed"
+                    />
+                    <span className="pointer-events-none relative z-10 p-1.5 text-sm font-medium text-[#1F2937]">
+                      {day.getDate()}
+                    </span>
+                    <span className="relative z-10 flex w-full flex-col gap-1 px-1.5 pb-1.5">
+                      {shifts.map((shift) => (
+                        <button
+                          key={shift.id}
+                          type="button"
+                          title={`${shift.volunteer?.name ?? 'Volunteer'} · ${shift.time}`}
+                          aria-label={`Edit shift: ${shift.volunteer?.name ?? 'Volunteer'}, ${shift.time}`}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            openEditShift(shift)
+                          }}
+                          className="w-full truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-left text-[9px] font-medium leading-tight text-[#9A5B3C]"
+                        >
+                          {shift.volunteer?.name ?? 'Volunteer'} · {shift.time}
+                        </button>
+                      ))}
+                    </span>
+                  </div>
+                ) : (
+                  <div key={key} className={cellClass} aria-label={key}>
+                    {contents}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+          {visibleCalendarShifts.length ? (
+            <section aria-label="Assigned shifts for visible calendar dates" className="mt-4">
+              <h3 className="mb-2 text-sm font-semibold text-[#1F2937]">Assigned shifts</h3>
+              <ul className="flex flex-col gap-2">
+                {visibleCalendarShifts.map((shift) => (
+                  <li
+                    key={`${shift.id}-${shift.occurrenceDate}`}
+                    className="flex items-start justify-between gap-3 rounded-lg bg-[#F8F1EB] px-3 py-2"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-[#1F2937]">
+                        {shift.volunteer?.name ?? 'Volunteer'}
+                      </span>
+                      <span className="block text-xs text-[#6B7280]">
+                        {new Intl.DateTimeFormat('en', {
+                          weekday: 'short',
+                          month: 'short',
+                          day: 'numeric',
+                        }).format(new Date(`${shift.occurrenceDate}T12:00:00`))}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold text-[#9A5B3C]">
+                      {shift.time}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
       )}
 
       {savedAssignments.error ? (
@@ -1115,23 +1116,19 @@ function Calendar({ activity, activities }) {
             <ul className="mt-4 flex flex-col gap-3">
               {detailShifts.map((shift) => (
                 <li key={shift.id} className="rounded-xl bg-[#F3F4F6] p-3">
-                  <h4 className="font-semibold text-[#1F2937]">{shift.activityTitle}</h4>
-                  <p className="mt-1 text-sm text-[#6B7280]">{shift.time}</p>
-                  {shift.place ? (
-                    <p className="mt-1 text-sm text-[#6B7280]">{shift.place}</p>
-                  ) : null}
                   {shift.volunteer ? (
-                    <p className="mt-1 text-sm text-[#6B7280]">
+                    <h4 className="font-semibold text-[#1F2937]">
                       {shift.volunteer.name} · {shift.volunteer.role}
-                    </p>
+                    </h4>
                   ) : shift.volunteers?.length ? (
-                    <p className="mt-1 text-sm text-[#6B7280]">
+                    <h4 className="font-semibold text-[#1F2937]">
                       Volunteers: {shift.volunteers.map((volunteer) => volunteer.name).join(', ')}
-                    </p>
+                    </h4>
                   ) : null}
                   {shift.remarks ? (
                     <p className="mt-2 text-sm text-[#1F2937]">Remarks: {shift.remarks}</p>
                   ) : null}
+                  <p className="mt-1 text-sm text-[#6B7280]">{shift.time}</p>
                 </li>
               ))}
             </ul>
@@ -1187,6 +1184,8 @@ function Calendar({ activity, activities }) {
 export function CoordinatorTimetable() {
   const { session } = useAuth()
   const [selectedId, setSelectedId] = useState('')
+  const [selectedVolunteer, setSelectedVolunteer] = useState(null)
+  const [showAllVolunteers, setShowAllVolunteers] = useState(false)
   const activityStore = useMemo(() => createActivityStore(), [])
   const [activityState, setActivityState] = useState({ items: [], error: '', loading: true })
   const volunteerStore = useMemo(() => createVolunteerStore(), [])
@@ -1290,12 +1289,15 @@ export function CoordinatorTimetable() {
               <select
                 id="activity-select"
                 value={selectedActivity?.id ?? ''}
-                onChange={(event) => setSelectedId(event.target.value)}
+                onChange={(event) => {
+                  setSelectedId(event.target.value)
+                  setShowAllVolunteers(false)
+                }}
                 className="mt-3 w-full rounded-xl border border-[#D1D5DB] bg-white px-4 py-4 text-base text-[#1F2937] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
               >
                 {activities.map((activity) => (
                   <option key={activity.id} value={activity.id}>
-                    {activity.month} {activity.day} — {activity.title}
+                    {activity.title}
                   </option>
                 ))}
               </select>
@@ -1342,10 +1344,11 @@ export function CoordinatorTimetable() {
               Volunteer profiles
             </h2>
             <span className="rounded-full bg-[#F0FDFA] px-3 py-1 text-sm font-medium text-[#115E59]">
-              {volunteers.length}
+              {volunteers.length}/{selectedActivity?.capacity}
+
             </span>
           </div>
-          <p className="mt-1 text-sm text-[#6B7280]">Profiles with the volunteer role</p>
+          <p className="mt-1 text-sm text-[#6B7280]">Profiles with the volunteer</p>
           {volunteerProfiles.error ? (
             <p role="alert" className="mt-3 text-sm text-red-700">
               {volunteerProfiles.error}
@@ -1357,31 +1360,111 @@ export function CoordinatorTimetable() {
             </p>
           ) : null}
           <ul className="mt-4 flex flex-col gap-3">
-            {selectedActivity.volunteers.map((volunteer) => (
+            {(showAllVolunteers
+              ? selectedActivity.volunteers
+              : selectedActivity.volunteers.slice(0, 3)
+            ).map((volunteer) => (
               <li
                 key={volunteer.id}
-                className="flex items-center gap-3 rounded-xl bg-[#F3F4F6] px-3 py-3"
+                className="rounded-xl bg-[#F3F4F6]"
               >
-                <span
-                  aria-hidden="true"
-                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F8F1EB] text-sm font-semibold text-[#9A5B3C]"
+                <button
+                  type="button"
+                  onClick={() => setSelectedVolunteer(volunteer)}
+                  aria-haspopup="dialog"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
                 >
-                  {volunteer.name
-                    .split(' ')
-                    .map((namePart) => namePart[0])
-                    .join('')}
-                </span>
-                <span className="flex min-w-0 flex-col">
-                  <span className="font-semibold text-[#1F2937]">{volunteer.name}</span>
-                  <span className="text-sm text-[#6B7280]">{volunteer.role}</span>
-                </span>
+                  <span
+                    aria-hidden="true"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F8F1EB] text-sm font-semibold text-[#9A5B3C]"
+                  >
+                    {volunteer.name
+                      .split(' ')
+                      .map((namePart) => namePart[0])
+                      .join('')}
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-semibold text-[#1F2937]">{volunteer.name}</span>
+                    <span className="text-xs leading-5 text-[#6B7280]">
+                      Weekdays: {dottedList(volunteer.days) || 'NA'}
+                    </span>
+                    <span className="text-xs leading-5 text-[#6B7280]">
+                      Timeslot: {dottedList(volunteer.timeOfDay) || 'NA'}
+                    </span>
+                  </span>
+                </button>
               </li>
             ))}
           </ul>
+          {selectedActivity.volunteers.length > 3 ? (
+            <button
+              type="button"
+              onClick={() => setShowAllVolunteers((showingAll) => !showingAll)}
+              aria-expanded={showAllVolunteers}
+              className="mt-3 rounded-lg px-2 py-1 text-sm font-semibold text-[#0F766E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+            >
+              {showAllVolunteers ? 'See less' : 'See more'}
+            </button>
+          ) : null}
           {!volunteerProfiles.loading && !volunteerProfiles.error && !volunteers.length ? (
             <p className="mt-3 text-sm text-[#6B7280]">No volunteer profiles found.</p>
           ) : null}
         </section> : null}
+
+        {selectedVolunteer ? (
+          <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setSelectedVolunteer(null)
+            }}
+          >
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="volunteer-details-heading"
+              className="max-h-[90vh] w-full max-w-[402px] overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3
+                    id="volunteer-details-heading"
+                    className="text-xl font-semibold text-[#1F2937]"
+                  >
+                    {selectedVolunteer.name}
+                  </h3>
+                  <p className="mt-1 text-sm text-[#6B7280]">{selectedVolunteer.role}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedVolunteer(null)}
+                  aria-label="Close volunteer details"
+                  className="rounded-full px-3 py-1 text-sm text-[#6B7280]"
+                >
+                  Close
+                </button>
+              </div>
+              <dl className="mt-5 flex flex-col gap-4">
+                {[
+                  ['Preferred districts', selectedVolunteer.districts],
+                  ['Skills', selectedVolunteer.skills],
+                  ['Languages', selectedVolunteer.languages],
+                  ['Causes of interest', selectedVolunteer.causes],
+                  ['Preferred weekdays', selectedVolunteer.days],
+                  ['Preferred timeslot', selectedVolunteer.timeOfDay],
+                  ['About me', selectedVolunteer.about],
+                  ['Volunteering experience', selectedVolunteer.experience],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-sm font-semibold text-[#1F2937]">{label}</dt>
+                    <dd className="mt-1 text-sm leading-5 text-[#6B7280]">
+                      {dottedList(value) || 'Not provided'}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          </div>
+        ) : null}
 
         {selectedActivity ? <Calendar activity={selectedActivity} activities={activities} /> : null}
       </div>

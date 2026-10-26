@@ -6,9 +6,24 @@ describe('volunteer store', () => {
     const store = createVolunteerStore({ client: null })
 
     expect(await store.list()).toEqual([
-      { id: 'maya-patel', name: 'Maya Patel', role: 'Volunteer' },
-      { id: 'theo-clarke', name: 'Theo Clarke', role: 'Volunteer' },
-      { id: 'aisha-khan', name: 'Aisha Khan', role: 'Volunteer' },
+      expect.objectContaining({
+        id: 'maya-patel',
+        name: 'Maya Patel',
+        role: 'Volunteer',
+        districts: 'Sham Shui Po · Kowloon City',
+        skills: 'Food preparation',
+        languages: 'Cantonese · English',
+      }),
+      expect.objectContaining({
+        id: 'theo-clarke',
+        name: 'Theo Clarke',
+        role: 'Volunteer',
+      }),
+      expect.objectContaining({
+        id: 'aisha-khan',
+        name: 'Aisha Khan',
+        role: 'Volunteer',
+      }),
     ])
   })
 
@@ -20,6 +35,14 @@ describe('volunteer store', () => {
             profile_id: 'volunteer-uuid',
             full_name: 'Jordan Lee',
             profile_role: 'volunteer',
+            districts: 'Sai Kung',
+            skills: 'First aid',
+            languages: 'English · Cantonese',
+            causes: 'Environment',
+            days: 'Saturday',
+            time_of_day: 'Morning',
+            about: 'I enjoy outdoor activities.',
+            experience: 'Community clean-ups.',
           },
         ],
         error: null,
@@ -28,7 +51,19 @@ describe('volunteer store', () => {
     const store = createVolunteerStore({ client })
 
     expect(await store.list()).toEqual([
-      { id: 'volunteer-uuid', name: 'Jordan Lee', role: 'Volunteer' },
+      {
+        id: 'volunteer-uuid',
+        name: 'Jordan Lee',
+        role: 'Volunteer',
+        districts: 'Sai Kung',
+        skills: 'First aid',
+        languages: 'English · Cantonese',
+        causes: 'Environment',
+        days: 'Saturday',
+        timeOfDay: 'Morning',
+        about: 'I enjoy outdoor activities.',
+        experience: 'Community clean-ups.',
+      },
     ])
     expect(client.rpc).toHaveBeenCalledWith('list_volunteer_profiles')
   })

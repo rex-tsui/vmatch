@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
 import { AuthProvider } from '../auth/AuthContext.jsx'
 import { createLocalAccounts } from '../lib/accounts.js'
+import { sampleVolunteerProfiles } from '../lib/timetable.js'
 
-const { activityFixtures } = vi.hoisted(() => ({
+const { activityFixtures, volunteerFixtures } = vi.hoisted(() => ({
+  volunteerFixtures: { current: null },
   activityFixtures: [
     {
       id: 'garden-18',
@@ -14,7 +16,7 @@ const { activityFixtures } = vi.hoisted(() => ({
       day: '18',
       month: 'MAY',
       title: 'Community garden morning',
-      date: 'Sunday, 18 May 2025',
+      date: '18 May – 30 May 2025',
       time: '9:00 AM – 5:00 PM',
       startTime: '09:00',
       endTime: '17:00',
@@ -75,7 +77,10 @@ vi.mock('../lib/volunteers.js', async (importOriginal) => {
   const actual = await importOriginal()
   return {
     ...actual,
-    createVolunteerStore: () => actual.createVolunteerStore({ client: null }),
+    createVolunteerStore: () => ({
+      list: async () =>
+        volunteerFixtures.current ?? (await actual.createVolunteerStore({ client: null }).list()),
+    }),
   }
 })
 
@@ -110,6 +115,7 @@ function renderAt(path, sessionId) {
 
 afterEach(() => {
   cleanup()
+  volunteerFixtures.current = null
 })
 
 beforeEach(() => {
@@ -199,13 +205,16 @@ describe('timetable screens', () => {
     expect(screen.getByText('COORDINATOR WORKSPACE')).toBeInTheDocument()
     expect(await screen.findByText('3 activities')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Community garden morning' })).toBeInTheDocument()
-    expect(screen.getByText('Sunday, 18 May 2025')).toBeInTheDocument()
+    expect(screen.getByText('18 May – 30 May 2025')).toBeInTheDocument()
     expect(screen.getByText('9:00 AM – 5:00 PM')).toBeInTheDocument()
     expect(screen.getByText('Clissold Community Garden')).toBeInTheDocument()
     expect(screen.getByText('Capacity: 12 volunteers')).toBeInTheDocument()
     expect(await screen.findByText('Maya Patel')).toBeInTheDocument()
     expect(screen.getByText('Theo Clarke')).toBeInTheDocument()
     expect(screen.getByText('Aisha Khan')).toBeInTheDocument()
+    const maya = within(screen.getByRole('button', { name: /Maya Patel/ }))
+    expect(maya.getByText(/Weekdays: Saturday · Sunday/)).toBeInTheDocument()
+    expect(maya.getByText(/Timeslot: Morning/)).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'SHIFT CALENDAR' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'May 2025' })).toBeInTheDocument()
     expect(
@@ -213,6 +222,62 @@ describe('timetable screens', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Timetable' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Organization' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('shows at most three volunteers until See more is selected', async () => {
+    volunteerFixtures.current = [
+      ...sampleVolunteerProfiles,
+      { id: 'sam-rivera', name: 'Sam Rivera', role: 'Volunteer' },
+    ]
+    renderAt('/organisation/timetable', 'coordinator-neighbourhood')
+
+    const volunteers = await screen.findByRole('heading', { name: 'Volunteer profiles' })
+    const volunteerSection = volunteers.closest('section')
+    expect(volunteerSection.querySelectorAll('ul > li > button')).toHaveLength(3)
+    expect(within(volunteerSection).queryByText('Sam Rivera')).not.toBeInTheDocument()
+
+    fireEvent.click(within(volunteerSection).getByRole('button', { name: 'See more' }))
+    expect(volunteerSection.querySelectorAll('ul > li > button')).toHaveLength(4)
+    expect(within(volunteerSection).getByText('Sam Rivera')).toBeInTheDocument()
+
+    fireEvent.click(within(volunteerSection).getByRole('button', { name: 'See less' }))
+    expect(volunteerSection.querySelectorAll('ul > li > button')).toHaveLength(3)
+  })
+
+  it('opens a volunteer profile with their skills, languages, and districts', async () => {
+    volunteerFixtures.current = [
+      {
+        ...sampleVolunteerProfiles[0],
+        districts: 'Database district',
+        skills: 'Database skill',
+        languages: 'Database language',
+        causes: 'Database cause',
+        days: 'Database weekday',
+        timeOfDay: 'Database timeslot',
+        about: 'Database about text',
+        experience: 'Database experience',
+      },
+    ]
+    renderAt('/organisation/timetable', 'coordinator-neighbourhood')
+    await screen.findByText('Maya Patel')
+
+    fireEvent.click(screen.getByRole('button', { name: /Maya Patel/ }))
+
+    const details = screen.getByRole('dialog', { name: 'Maya Patel' })
+    expect(within(details).getByText('Preferred districts')).toBeInTheDocument()
+    expect(within(details).getByText('Database district')).toBeInTheDocument()
+    expect(within(details).getByText('Database skill')).toBeInTheDocument()
+    expect(within(details).getByText('Database language')).toBeInTheDocument()
+    expect(within(details).getByText('Preferred weekdays')).toBeInTheDocument()
+    expect(within(details).getByText('Database weekday')).toBeInTheDocument()
+    expect(within(details).getByText('Preferred timeslot')).toBeInTheDocument()
+    expect(within(details).getByText('Database timeslot')).toBeInTheDocument()
+    expect(within(details).getByText('Database cause')).toBeInTheDocument()
+    expect(within(details).getByText('Database about text')).toBeInTheDocument()
+    expect(within(details).getByText('Database experience')).toBeInTheDocument()
+
+    fireEvent.click(within(details).getByRole('button', { name: 'Close volunteer details' }))
+    expect(screen.queryByRole('dialog', { name: 'Maya Patel' })).not.toBeInTheDocument()
   })
 
   it('does not show activity schedule times as shift calendar assignments', async () => {
