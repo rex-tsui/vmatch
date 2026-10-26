@@ -14,7 +14,15 @@ export function createSupabaseClient() {
   return createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
 }
 
-function sessionFromProfile(user, profile, organisation) {
+function joinNames(rows, key) {
+  return rows
+    .map((row) => row[key]?.name)
+    .filter(Boolean)
+    .join(' · ')
+}
+
+function sessionFromProfile(user, profile, organisation, links = {}) {
+  const memberSince = profile?.created_at ? new Date(profile.created_at).getFullYear() : null
   return {
     id: user.id,
     email: profile?.email ?? user.email,
@@ -22,13 +30,19 @@ function sessionFromProfile(user, profile, organisation) {
     fullName: profile?.full_name ?? '',
     organisationName: organisation?.organisation_name ?? '',
     contactPerson: organisation?.contact_person ?? '',
-    memberSince: profile?.member_since ?? null,
-    districts: profile?.districts ?? '',
-    causes: profile?.causes ?? '',
-    skills: profile?.skills ?? '',
-    languages: profile?.languages ?? '',
-    days: profile?.days ?? '',
-    timeOfDay: profile?.time_of_day ?? '',
+    memberSince,
+    causeIds: links.causeIds ?? [],
+    districtIds: links.districtIds ?? [],
+    skillIds: links.skillIds ?? [],
+    languageIds: links.languageIds ?? [],
+    weekdayIds: links.weekdayIds ?? [],
+    timeOfDayIds: links.timeOfDayIds ?? [],
+    districts: links.districts ?? '',
+    causes: links.causes ?? '',
+    skills: links.skills ?? '',
+    languages: links.languages ?? '',
+    days: links.days ?? '',
+    timeOfDay: links.timeOfDay ?? '',
     about: profile?.about ?? '',
     experience: profile?.experience ?? '',
     yearFounded: organisation?.year_founded ? String(organisation.year_founded) : '',
@@ -42,12 +56,50 @@ function sessionFromProfile(user, profile, organisation) {
   }
 }
 
+async function loadProfileLinks(client, profileId) {
+  const [
+    { data: causeRows },
+    { data: districtRows },
+    { data: skillRows },
+    { data: languageRows },
+    { data: weekdayRows },
+    { data: timeRows },
+  ] = await Promise.all([
+    client.from('profile_cause').select('cause_id, cause(name)').eq('profile_id', profileId),
+    client.from('profile_district').select('district_id, district(name)').eq('profile_id', profileId),
+    client.from('profile_skill').select('skill_id, skill(name)').eq('profile_id', profileId),
+    client.from('profile_language').select('language_id, language(name)').eq('profile_id', profileId),
+    client.from('profile_weekday').select('weekday_id, weekday(name, sort_order)').eq('profile_id', profileId),
+    client.from('profile_time_of_day').select('time_of_day_id, time_of_day(name, sort_order)').eq('profile_id', profileId),
+  ])
+
+  const weekdaySorted = [...(weekdayRows ?? [])].sort(
+    (left, right) => (left.weekday?.sort_order ?? 0) - (right.weekday?.sort_order ?? 0),
+  )
+  const timeSorted = [...(timeRows ?? [])].sort(
+    (left, right) => (left.time_of_day?.sort_order ?? 0) - (right.time_of_day?.sort_order ?? 0),
+  )
+
+  return {
+    causeIds: (causeRows ?? []).map((row) => row.cause_id),
+    districtIds: (districtRows ?? []).map((row) => row.district_id),
+    skillIds: (skillRows ?? []).map((row) => row.skill_id),
+    languageIds: (languageRows ?? []).map((row) => row.language_id),
+    weekdayIds: weekdaySorted.map((row) => row.weekday_id),
+    timeOfDayIds: timeSorted.map((row) => row.time_of_day_id),
+    causes: joinNames(causeRows ?? [], 'cause'),
+    districts: joinNames(districtRows ?? [], 'district'),
+    skills: joinNames(skillRows ?? [], 'skill'),
+    languages: joinNames(languageRows ?? [], 'language'),
+    days: weekdaySorted.map((row) => row.weekday?.name).filter(Boolean).join(' · '),
+    timeOfDay: timeSorted.map((row) => row.time_of_day?.name).filter(Boolean).join(' · '),
+  }
+}
+
 async function loadProfile(client, user) {
   const { data: profile, error } = await client
     .from('profile')
-    .select(
-      'profile_role, full_name, email, member_since, districts, causes, skills, languages, days, time_of_day, about, experience',
-    )
+    .select('profile_role, full_name, email, created_at, about, experience')
     .eq('profile_id', user.id)
     .single()
   if (error) {
@@ -64,7 +116,8 @@ async function loadProfile(client, user) {
       .single()
     organisation = data
   }
-  return sessionFromProfile(user, profile, organisation)
+  const links = profile.profile_role === 'volunteer' ? await loadProfileLinks(client, user.id) : {}
+  return sessionFromProfile(user, profile, organisation, links)
 }
 
 export function createSupabaseAccounts(client) {
@@ -118,20 +171,17 @@ export function createSupabaseAccounts(client) {
         throw new Error('You can update only your own page.')
       }
       const page = validateProfileUpdate(input)
-      const { error } = await client
-        .from('profile')
-        .update({
-          full_name: page.fullName,
-          districts: page.districts,
-          causes: page.causes,
-          skills: page.skills,
-          languages: page.languages,
-          days: page.days,
-          time_of_day: page.timeOfDay,
-          about: page.about,
-          experience: page.experience,
-        })
-        .eq('profile_id', user.id)
+      const { error } = await client.rpc('save_volunteer_profile', {
+        p_full_name: page.fullName,
+        p_about: page.about,
+        p_experience: page.experience,
+        p_cause_ids: page.causeIds,
+        p_district_ids: page.districtIds,
+        p_skill_ids: page.skillIds,
+        p_language_ids: page.languageIds,
+        p_weekday_ids: page.weekdayIds,
+        p_time_of_day_ids: page.timeOfDayIds,
+      })
       if (error) {
         throw new Error('Your profile could not be saved.')
       }

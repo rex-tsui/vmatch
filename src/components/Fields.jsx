@@ -16,6 +16,46 @@ export function TextField({ label, compact = false, 'data-testid': dataTestId, .
   )
 }
 
+export function MultiSelectField({ label, options, value, onChange }) {
+  const groupId = useId()
+  const selected = new Set((value ?? []).map((id) => Number(id)))
+
+  function toggle(id) {
+    const next = new Set(selected)
+    if (next.has(id)) {
+      next.delete(id)
+    } else {
+      next.add(id)
+    }
+    onChange([...next])
+  }
+
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-2">
+      <span id={groupId} className="text-[15px] font-semibold leading-[18px] text-[#374151]">
+        {label}
+      </span>
+      <div
+        role="group"
+        aria-labelledby={groupId}
+        className="flex max-h-40 flex-col gap-2 overflow-y-auto rounded-lg border border-[#D1D5DB] bg-white px-4 py-3"
+      >
+        {options.map((option) => (
+          <label key={option.id} className="flex items-center gap-2 text-base leading-[22px] text-[#374151]">
+            <input
+              type="checkbox"
+              className="size-4 accent-[#0F766E]"
+              checked={selected.has(option.id)}
+              onChange={() => toggle(option.id)}
+            />
+            {option.name}
+          </label>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function TextArea({ label, rows = 4, ...props }) {
   const id = useId()
   return (

@@ -1,0 +1,79 @@
+# Database
+
+Profile and activity share one `cause` table and one `district` table. A profile links many causes and many districts. An activity has nullable `cause_id` and `district_id`. Skills, languages, weekdays, and times of day are profile links only.
+
+The diagram is the schema after the replaced columns are gone. `organisation` and `shift_assignment` are unchanged and are not shown.
+
+```mermaid
+erDiagram
+  profile ||--o{ profile_cause : has
+  profile ||--o{ profile_district : prefers
+  profile ||--o{ profile_skill : has
+  profile ||--o{ profile_language : speaks
+  profile ||--o{ profile_weekday : available
+  profile ||--o{ profile_time_of_day : prefers
+  cause ||--o{ profile_cause : labels
+  district ||--o{ profile_district : labels
+  skill ||--o{ profile_skill : labels
+  language ||--o{ profile_language : labels
+  weekday ||--o{ profile_weekday : labels
+  time_of_day ||--o{ profile_time_of_day : labels
+  cause |o--o{ activity : classifies
+  district |o--o{ activity : locates
+
+  cause {
+    bigint cause_id PK
+    text name UK
+    boolean active
+  }
+  district {
+    bigint district_id PK
+    text name UK
+    boolean active
+  }
+  skill {
+    bigint skill_id PK
+    text name UK
+    boolean active
+  }
+  language {
+    bigint language_id PK
+    text name UK
+    boolean active
+  }
+  weekday {
+    bigint weekday_id PK
+    text name UK
+    int sort_order
+    boolean active
+  }
+  time_of_day {
+    bigint time_of_day_id PK
+    text name UK
+    int sort_order
+    boolean active
+  }
+  profile {
+    uuid profile_id PK
+    text profile_role
+    text full_name
+    text email
+    timestamptz created_at
+    text about
+    text experience
+  }
+  activity {
+    uuid activity_id PK
+    bigint organisation_id FK
+    uuid created_by FK
+    bigint cause_id FK
+    bigint district_id FK
+    text title
+    text description
+    text place
+    date start_date
+    date end_date
+    int capacity
+    boolean published
+  }
+```

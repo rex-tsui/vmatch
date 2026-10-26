@@ -3,19 +3,27 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import profilePhoto from '../assets/profile-photo.png'
 import { useAuth } from '../auth/useAuth.js'
-import { PrimaryButton, TextArea, TextField } from '../components/Fields.jsx'
-import { commaList } from '../lib/accounts.js'
+import { MultiSelectField, PrimaryButton, TextArea, TextField } from '../components/Fields.jsx'
+import {
+  CAUSES,
+  DISTRICTS,
+  LANGUAGES,
+  normalizeIdList,
+  SKILLS,
+  TIMES_OF_DAY,
+  WEEKDAYS,
+} from '../lib/vocabulary.js'
 
 export function EditProfile() {
   const navigate = useNavigate()
   const { session, updateProfile } = useAuth()
   const [fullName, setFullName] = useState(session.fullName)
-  const [districts, setDistricts] = useState(() => commaList(session.districts))
-  const [causes, setCauses] = useState(() => commaList(session.causes))
-  const [skills, setSkills] = useState(() => commaList(session.skills))
-  const [languages, setLanguages] = useState(() => commaList(session.languages))
-  const [days, setDays] = useState(() => commaList(session.days))
-  const [timeOfDay, setTimeOfDay] = useState(() => commaList(session.timeOfDay))
+  const [causeIds, setCauseIds] = useState(() => normalizeIdList(session.causeIds))
+  const [districtIds, setDistrictIds] = useState(() => normalizeIdList(session.districtIds))
+  const [skillIds, setSkillIds] = useState(() => normalizeIdList(session.skillIds))
+  const [languageIds, setLanguageIds] = useState(() => normalizeIdList(session.languageIds))
+  const [weekdayIds, setWeekdayIds] = useState(() => normalizeIdList(session.weekdayIds))
+  const [timeOfDayIds, setTimeOfDayIds] = useState(() => normalizeIdList(session.timeOfDayIds))
   const [about, setAbout] = useState(session.about)
   const [experience, setExperience] = useState(session.experience)
   const [error, setError] = useState('')
@@ -28,12 +36,12 @@ export function EditProfile() {
     try {
       await updateProfile({
         fullName,
-        districts,
-        causes,
-        skills,
-        languages,
-        days,
-        timeOfDay,
+        causeIds,
+        districtIds,
+        skillIds,
+        languageIds,
+        weekdayIds,
+        timeOfDayIds,
         about,
         experience,
       })
@@ -59,42 +67,12 @@ export function EditProfile() {
         <p className="text-sm leading-5 text-[#6B7280]">Let coordinators know what makes you, you.</p>
         <img src={profilePhoto} alt="" width="80" height="80" className="size-20 rounded-full object-cover" />
         <TextField label="Full name" autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} required />
-        <TextField
-          label="Preferred districts"
-          placeholder="Sham Shui Po, Kowloon City"
-          value={districts}
-          onChange={(event) => setDistricts(event.target.value)}
-        />
-        <TextField
-          label="Causes of interest"
-          placeholder="Food security, Environment"
-          value={causes}
-          onChange={(event) => setCauses(event.target.value)}
-        />
-        <TextField
-          label="Skills"
-          placeholder="Food preparation, First aid"
-          value={skills}
-          onChange={(event) => setSkills(event.target.value)}
-        />
-        <TextField
-          label="Languages"
-          placeholder="Cantonese, English"
-          value={languages}
-          onChange={(event) => setLanguages(event.target.value)}
-        />
-        <TextField
-          label="Days"
-          placeholder="Saturday, Sunday"
-          value={days}
-          onChange={(event) => setDays(event.target.value)}
-        />
-        <TextField
-          label="Time of day"
-          placeholder="Morning, Afternoon"
-          value={timeOfDay}
-          onChange={(event) => setTimeOfDay(event.target.value)}
-        />
+        <MultiSelectField label="Preferred districts" options={DISTRICTS} value={districtIds} onChange={setDistrictIds} />
+        <MultiSelectField label="Causes of interest" options={CAUSES} value={causeIds} onChange={setCauseIds} />
+        <MultiSelectField label="Skills" options={SKILLS} value={skillIds} onChange={setSkillIds} />
+        <MultiSelectField label="Languages" options={LANGUAGES} value={languageIds} onChange={setLanguageIds} />
+        <MultiSelectField label="Days" options={WEEKDAYS} value={weekdayIds} onChange={setWeekdayIds} />
+        <MultiSelectField label="Time of day" options={TIMES_OF_DAY} value={timeOfDayIds} onChange={setTimeOfDayIds} />
         <TextArea label="About me" value={about} onChange={(event) => setAbout(event.target.value)} />
         <TextArea
           label="Volunteering experience"

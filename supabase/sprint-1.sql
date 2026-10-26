@@ -5,48 +5,50 @@
 -- organisation_id is bigint identity: an integer key, wide enough that it does not overflow.
 -- last_update is timestamptz so it sorts and compares as a time.
 
-create table public.profile (
-    profile_id uuid primary key references auth.users (id) on delete cascade,
-    profile_role text not null check (profile_role in ('volunteer', 'coordinator')),
-    full_name text not null,
-    email text not null unique,
-    last_update timestamptz not null default now()
+CREATE TABLE public.profile (
+    profile_id uuid PRIMARY KEY REFERENCES auth.users (id) ON DELETE CASCADE,
+    profile_role text NOT NULL CHECK (
+        profile_role IN ('volunteer', 'coordinator')
+    ),
+    full_name text NOT NULL,
+    email text NOT NULL UNIQUE,
+    last_update timestamptz NOT NULL DEFAULT now()
 );
 
-create table public.organisation (
-    organisation_id bigint generated always as identity primary key,
-    profile_id uuid not null unique references public.profile (
+CREATE TABLE public.organisation (
+    organisation_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    profile_id uuid NOT NULL UNIQUE REFERENCES public.profile (
         profile_id
-    ) on delete cascade,
-    organisation_name text not null,
-    contact_person text not null,
-    last_update timestamptz not null default now()
+    ) ON DELETE CASCADE,
+    organisation_name text NOT NULL,
+    contact_person text NOT NULL,
+    last_update timestamptz NOT NULL DEFAULT now()
 );
 
-create or replace function public.set_last_update()
-returns trigger
-language plpgsql
-set search_path = public
-as $$
+CREATE OR REPLACE FUNCTION public.set_last_update()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
 begin
   new.last_update = now();
   return new;
 end;
 $$;
 
-create trigger profile_set_last_update
-before update on public.profile
-for each row execute function public.set_last_update();
+CREATE TRIGGER profile_set_last_update
+BEFORE UPDATE ON public.profile
+FOR EACH ROW EXECUTE FUNCTION public.set_last_update();
 
-create trigger organisation_set_last_update
-before update on public.organisation
-for each row execute function public.set_last_update();
+CREATE TRIGGER organisation_set_last_update
+BEFORE UPDATE ON public.organisation
+FOR EACH ROW EXECUTE FUNCTION public.set_last_update();
 
-create or replace function public.organisation_profile_is_coordinator()
-returns trigger
-language plpgsql
-set search_path = public
-as $$
+CREATE OR REPLACE FUNCTION public.organisation_profile_is_coordinator()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
 begin
   if not exists (
     select 1
@@ -60,60 +62,60 @@ begin
 end;
 $$;
 
-create trigger organisation_profile_is_coordinator
-before insert or update of profile_id on public.organisation
-for each row execute function public.organisation_profile_is_coordinator();
+CREATE TRIGGER organisation_profile_is_coordinator
+BEFORE INSERT OR UPDATE OF profile_id ON public.organisation
+FOR EACH ROW EXECUTE FUNCTION public.organisation_profile_is_coordinator();
 
-alter table public.profile enable row level security;
-alter table public.organisation enable row level security;
+ALTER TABLE public.profile ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.organisation ENABLE ROW LEVEL SECURITY;
 
-create policy profile_select_own
-on public.profile
-for select
-to authenticated
-using ((select auth.uid()) = profile_id);
+CREATE POLICY profile_select_own
+ON public.profile
+FOR SELECT
+TO authenticated
+USING ((SELECT auth.uid()) = profile_id);
 
-create policy profile_update_own
-on public.profile
-for update
-to authenticated
-using ((select auth.uid()) = profile_id)
-with check ((select auth.uid()) = profile_id);
+CREATE POLICY profile_update_own
+ON public.profile
+FOR UPDATE
+TO authenticated
+USING ((SELECT auth.uid()) = profile_id)
+WITH CHECK ((SELECT auth.uid()) = profile_id);
 
-create policy organisation_select_own
-on public.organisation
-for select
-to authenticated
-using ((select auth.uid()) = profile_id);
+CREATE POLICY organisation_select_own
+ON public.organisation
+FOR SELECT
+TO authenticated
+USING ((SELECT auth.uid()) = profile_id);
 
-create policy organisation_update_own
-on public.organisation
-for update
-to authenticated
-using ((select auth.uid()) = profile_id)
-with check ((select auth.uid()) = profile_id);
+CREATE POLICY organisation_update_own
+ON public.organisation
+FOR UPDATE
+TO authenticated
+USING ((SELECT auth.uid()) = profile_id)
+WITH CHECK ((SELECT auth.uid()) = profile_id);
 
-revoke all on table public.profile from public, anon, authenticated;
-revoke all on table public.organisation from public, anon, authenticated;
+REVOKE ALL ON TABLE public.profile FROM public, anon, authenticated;
+REVOKE ALL ON TABLE public.organisation FROM public, anon, authenticated;
 
-grant select on table public.profile to authenticated;
-grant update (full_name) on table public.profile to authenticated;
+GRANT SELECT ON TABLE public.profile TO authenticated;
+GRANT UPDATE (full_name) ON TABLE public.profile TO authenticated;
 
-grant select on table public.organisation to authenticated;
-grant update (
+GRANT SELECT ON TABLE public.organisation TO authenticated;
+GRANT UPDATE (
     organisation_name, contact_person
-) on table public.organisation to authenticated;
+) ON TABLE public.organisation TO authenticated;
 
-revoke all on sequence public.organisation_organisation_id_seq from public,
+REVOKE ALL ON SEQUENCE public.organisation_organisation_id_seq FROM public,
 anon,
 authenticated;
 
-create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 begin
   insert into public.profile (profile_id, profile_role, full_name, email)
   values (
@@ -140,22 +142,22 @@ begin
 end;
 $$;
 
-revoke all on function public.handle_new_user() from public,
+REVOKE ALL ON FUNCTION public.handle_new_user() FROM public,
 anon,
 authenticated;
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-after insert on auth.users
-for each row execute function public.handle_new_user();
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+AFTER INSERT ON auth.users
+FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
 -- The Auth display name is read from user metadata. Keep it equal to profile.full_name.
-create or replace function public.sync_auth_display_name()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
+CREATE OR REPLACE FUNCTION public.sync_auth_display_name()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 begin
   if tg_op = 'UPDATE' and new.full_name is not distinct from old.full_name then
     return new;
@@ -174,21 +176,21 @@ begin
 end;
 $$;
 
-revoke all on function public.sync_auth_display_name() from public,
+REVOKE ALL ON FUNCTION public.sync_auth_display_name() FROM public,
 anon,
 authenticated;
 
-create trigger profile_sync_auth_display_name
-after insert or update of full_name on public.profile
-for each row execute function public.sync_auth_display_name();
+CREATE TRIGGER profile_sync_auth_display_name
+AFTER INSERT OR UPDATE OF full_name ON public.profile
+FOR EACH ROW EXECUTE FUNCTION public.sync_auth_display_name();
 
-update auth.users as auth_user
-set
+UPDATE auth.users AS auth_user
+SET
     raw_user_meta_data
     = coalesce(auth_user.raw_user_meta_data, '{}'::jsonb)
     || jsonb_build_object(
         'full_name', profile.full_name,
         'display_name', profile.full_name
     )
-from public.profile as profile
-where profile.profile_id = auth_user.id;
+FROM public.profile AS profile
+WHERE profile.profile_id = auth_user.id;
