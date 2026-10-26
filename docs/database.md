@@ -2,6 +2,8 @@
 
 Profile and activity share one `cause` table and one `district` table. A profile links many causes and many districts. An activity has nullable `cause_id` and `district_id`. Skills, languages, weekdays, and times of day are profile links only.
 
+On **Create an activity**, **Open for applications** is the coordinator-facing label for `activity.published`. When `published` is true, volunteers see the activity under **Open for applications** and the detail badge reads **Open for applications**. When false, it stays off that list until published.
+
 The diagram is the schema after the replaced columns are gone. `organisation` and `shift_assignment` are unchanged and are not shown.
 
 ```mermaid
@@ -73,6 +75,8 @@ erDiagram
     text place
     date start_date
     date end_date
+    time start_time
+    time end_time
     int capacity
     boolean published
   }
