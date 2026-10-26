@@ -1,4 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
+import { createSupabaseActivities } from './activitiesApi.js'
+import { createSupabaseApplications } from './applicationsApi.js'
 import { createLocalAccounts, validateOrganisationUpdate, validateProfileUpdate, validateSignUp } from './accounts.js'
 
 export { editPath, homePath, signInPath, signUpPath } from './accounts.js'
@@ -223,6 +225,10 @@ export function createSupabaseAccounts(client) {
       }
       return loadProfile(client, user)
     },
+    activities: (() => {
+      const applications = createSupabaseApplications(client)
+      return createSupabaseActivities(client, applications)
+    })(),
   }
 }
 

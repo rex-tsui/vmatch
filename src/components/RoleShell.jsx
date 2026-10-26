@@ -4,8 +4,16 @@ import { BottomNav } from './BottomNav.jsx'
 import { PageTitleProvider } from './PageTitle.jsx'
 import { PhoneShell } from './PhoneShell.jsx'
 
-function editing(pathname) {
-  return pathname.endsWith('/edit')
+function volunteerEditing(pathname) {
+  return pathname.endsWith('/edit') || /^\/volunteer\/activities\/[^/]+$/.test(pathname)
+}
+
+function coordinatorEditing(pathname) {
+  return (
+    pathname.endsWith('/edit') ||
+    /^\/organisation\/activities\/(new|[^/]+)$/.test(pathname) ||
+    /^\/organisation\/activities\/[^/]+\/applicants\/[^/]+$/.test(pathname)
+  )
 }
 
 export function VolunteerShell() {
@@ -13,7 +21,7 @@ export function VolunteerShell() {
   return (
     <PageTitleProvider>
       <PhoneShell
-        header={editing(pathname) ? null : <AppHeader trailing={<RoleTag>Volunteer</RoleTag>} />}
+        header={volunteerEditing(pathname) ? null : <AppHeader trailing={<RoleTag>Volunteer</RoleTag>} />}
         footer={<BottomNav role="volunteer" />}
       >
         <Outlet />
@@ -27,7 +35,7 @@ export function CoordinatorShell() {
   return (
     <PageTitleProvider>
       <PhoneShell
-        header={editing(pathname) ? null : <AppHeader trailing={<RoleTag>Coordinator</RoleTag>} />}
+        header={coordinatorEditing(pathname) ? null : <AppHeader trailing={<RoleTag>Coordinator</RoleTag>} />}
         footer={<BottomNav role="coordinator" />}
       >
         <Outlet />

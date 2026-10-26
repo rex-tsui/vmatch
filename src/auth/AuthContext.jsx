@@ -57,6 +57,7 @@ export function AuthProvider({ children, accounts }) {
       clearSignedOut() {
         setSignedOut(false)
       },
+      activities: api.activities,
     }),
     [api, session, loading, signedOut],
   )

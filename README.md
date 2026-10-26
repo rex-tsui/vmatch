@@ -6,9 +6,9 @@ A coordinator looks after one organisation, publishes activities, and keeps a re
 
 ## Status
 
-Sprint 3 is the current work: a coordinator can publish one activity and see who has registered.
+Sprint 4 is the current work: a volunteer can browse open activities and apply; a coordinator can open an applicant’s profile from Activity detail.
 
-From the home screen, open My activities, add an activity, and open Activity detail to see registered volunteers. Photo and logo files are shown, and upload is left for later. The production build installs on a phone and opens these screens. Later sprints open in that same installed app.
+From the home screen, sign in as a volunteer, open Open activities, open an activity, and apply. Sign in as a coordinator, open My activities and Activity detail, then Review to see the applicant profile. Photo and logo upload stay out for now. The production build installs on a phone and opens these screens. Later sprints open in that same installed app.
 
 On My profile, a volunteer picks causes, districts, skills, languages, days, and times of day from the shared lists. The profile shows those choices separated by a dot, for example `Saturday · Sunday`. Organisation fields on Edit organization stay as dotted text. Causes on activities and profiles are shown as tags.
 
@@ -27,7 +27,7 @@ npm run build
 
 The default layout is 402px wide, the iPhone 17 Pro portrait width. Narrower phones use the full screen.
 
-Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Apply `supabase/sprint-1.sql`, then `supabase/sprint-2.sql`, then `supabase/sprint-3.sql`, on that project. Until both keys exist, accounts stay in the browser. Sample sign-in uses the password `goodtogether`:
+Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Apply `supabase/sprint-1.sql`, then `supabase/sprint-2.sql`, then `supabase/sprint-3.sql`, then `supabase/sprint-4.sql`, on that project. Until both keys exist, accounts stay in the browser. Sample sign-in uses the password `goodtogether`:
 
 - Volunteer: maya.chan@email.com
 - Coordinator: hello@neighbourhood.hk

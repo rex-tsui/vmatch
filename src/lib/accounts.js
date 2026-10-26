@@ -1,3 +1,5 @@
+import { createLocalActivities } from './activities.js'
+import { createLocalApplications } from './applications.js'
 import {
   CAUSES,
   DISTRICTS,
@@ -375,5 +377,13 @@ export function createLocalAccounts(storage) {
       persist()
       return toSession(account)
     },
+    activities: (() => {
+      const resolveVolunteerProfile = (profileId) => {
+        const account = accounts.find((item) => item.id === profileId && item.role === 'volunteer')
+        return account ? toSession(account) : null
+      }
+      const applications = createLocalApplications(storage, resolveVolunteerProfile)
+      return createLocalActivities(storage, applications)
+    })(),
   }
 }

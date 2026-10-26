@@ -4,13 +4,17 @@ import { AuthProvider } from './auth/AuthContext.jsx'
 import { GuestOnly, RequireRole } from './auth/RequireRole.jsx'
 import { CoordinatorShell, VolunteerShell } from './components/RoleShell.jsx'
 import { AccountSettings } from './screens/AccountSettings.jsx'
+import { ActivityDetail } from './screens/ActivityDetail.jsx'
 import { CoordinatorActivities } from './screens/CoordinatorActivities.jsx'
+import { CreateActivity } from './screens/CreateActivity.jsx'
 import { CoordinatorTimetable } from './screens/CoordinatorTimetable.jsx'
 import { EditOrganisation } from './screens/EditOrganisation.jsx'
 import { EditProfile } from './screens/EditProfile.jsx'
 import { OrganisationHome } from './screens/OrganisationHome.jsx'
 import { RootRedirect } from './screens/RootRedirect.jsx'
+import { Applicant } from './screens/Applicant.jsx'
 import { VolunteerActivities } from './screens/VolunteerActivities.jsx'
+import { VolunteerActivity } from './screens/VolunteerActivity.jsx'
 import { VolunteerProfile } from './screens/VolunteerProfile.jsx'
 import { VolunteerTimetable } from './screens/VolunteerTimetable.jsx'
 import { AuthLayout } from './screens/auth/AuthLayout.jsx'
@@ -48,6 +52,7 @@ export function AppRoutes() {
         }
       >
         <Route path="/volunteer/activities" element={<VolunteerActivities />} />
+        <Route path="/volunteer/activities/:activityId" element={<VolunteerActivity />} />
         <Route path="/volunteer/profile" element={<VolunteerProfile />} />
         <Route path="/volunteer/profile/edit" element={<EditProfile />} />
         <Route path="/volunteer/timetable" element={<VolunteerTimetable />} />
@@ -70,6 +75,12 @@ export function AppRoutes() {
         <Route path="/organisation" element={<OrganisationHome />} />
         <Route path="/organisation/edit" element={<EditOrganisation />} />
         <Route path="/organisation/activities" element={<CoordinatorActivities />} />
+        <Route path="/organisation/activities/new" element={<CreateActivity />} />
+        <Route path="/organisation/activities/:activityId" element={<ActivityDetail />} />
+        <Route
+          path="/organisation/activities/:activityId/applicants/:profileId"
+          element={<Applicant />}
+        />
         <Route path="/organisation/timetable" element={<CoordinatorTimetable />} />
       </Route>
       <Route

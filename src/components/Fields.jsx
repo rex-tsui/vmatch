@@ -1,17 +1,25 @@
 import { useId } from 'react'
 
-const inputClass =
-  'w-full min-w-0 rounded-lg border border-[#D1D5DB] bg-white px-4 text-base leading-[22px] text-[#374151] outline-none placeholder:text-[#9CA3AF] focus:border-[#0F766E]'
+const fieldPaddingDefault = 'px-4 py-3'
+const fieldPaddingCompact = 'px-3.5 py-2.5'
 
-export function TextField({ label, compact = false, 'data-testid': dataTestId, ...props }) {
+const fieldClass =
+  'field-control w-full min-w-0 rounded-lg border border-[#D1D5DB] bg-white text-base leading-[22px] text-[#1F2937] outline-none placeholder:text-[#9CA3AF] focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15'
+
+export function TextField({ label, compact = false, className = '', 'data-testid': dataTestId, ...props }) {
   const id = useId()
-  const paddingClass = compact ? 'py-2.5' : 'py-3.5'
+  const paddingClass = compact ? fieldPaddingCompact : fieldPaddingDefault
   return (
     <div className="flex w-full min-w-0 flex-col gap-2">
       <label htmlFor={id} className="text-[15px] font-semibold leading-[18px] text-[#374151]">
         {label}
       </label>
-      <input id={id} data-testid={dataTestId} className={`${inputClass} ${paddingClass}`} {...props} />
+      <input
+        id={id}
+        data-testid={dataTestId}
+        className={`${fieldClass} ${paddingClass} ${className}`}
+        {...props}
+      />
     </div>
   )
 }
@@ -56,14 +64,19 @@ export function MultiSelectField({ label, options, value, onChange }) {
   )
 }
 
-export function TextArea({ label, rows = 4, ...props }) {
+export function TextArea({ label, rows = 4, className = '', ...props }) {
   const id = useId()
   return (
     <div className="flex w-full min-w-0 flex-col gap-2">
       <label htmlFor={id} className="text-[15px] font-semibold leading-[18px] text-[#374151]">
         {label}
       </label>
-      <textarea id={id} rows={rows} className={`${inputClass} resize-none`} {...props} />
+      <textarea
+        id={id}
+        rows={rows}
+        className={`${fieldClass} ${fieldPaddingDefault} resize-none ${className}`}
+        {...props}
+      />
     </div>
   )
 }
@@ -77,6 +90,24 @@ export function PrimaryButton({ children, className = '', ...props }) {
     >
       {children}
     </button>
+  )
+}
+
+export function SelectField({ label, children, className = '', ...props }) {
+  const id = useId()
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-2">
+      <label htmlFor={id} className="text-[15px] font-semibold leading-[18px] text-[#374151]">
+        {label}
+      </label>
+      <select
+        id={id}
+        className={`field-control field-select ${fieldClass} ${fieldPaddingDefault} ${className}`}
+        {...props}
+      >
+        {children}
+      </select>
+    </div>
   )
 }
 

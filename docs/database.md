@@ -1,6 +1,6 @@
 # Database
 
-Profile and activity share one `cause` table and one `district` table. A profile links many causes and many districts. An activity has nullable `cause_id` and `district_id`. Skills, languages, weekdays, and times of day are profile links only.
+Profile and activity share one `cause` table and one `district` table. A volunteer applies to an activity through `application` (one row per volunteer per activity). A profile links many causes and many districts. An activity has nullable `cause_id` and `district_id`. Skills, languages, weekdays, and times of day are profile links only.
 
 On **Create an activity**, **Open for applications** is the coordinator-facing label for `activity.published`. When `published` is true, volunteers see the activity under **Open for applications** and the detail badge reads **Open for applications**. When false, it stays off that list until published.
 
@@ -24,6 +24,8 @@ erDiagram
   time_of_day ||--o{ profile_time_of_day : labels
   cause |o--o{ activity : classifies
   district |o--o{ activity : locates
+  profile ||--o{ application : submits
+  activity ||--o{ application : receives
 
   cause {
     bigint cause_id PK
@@ -82,5 +84,11 @@ erDiagram
     int capacity
     boolean published
     text cover_key
+  }
+  application {
+    uuid application_id PK
+    uuid activity_id FK
+    uuid profile_id FK
+    timestamptz created_at
   }
 ```

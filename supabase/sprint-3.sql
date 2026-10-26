@@ -981,3 +981,10 @@ REVOKE ALL ON FUNCTION public.ensure_time_of_day_id(text) FROM public, anon, aut
 REVOKE ALL ON FUNCTION public.lookup_cause_id(text) FROM public, anon, authenticated;
 REVOKE ALL ON FUNCTION public.lookup_district_id(text) FROM public, anon, authenticated;
 REVOKE ALL ON FUNCTION public.lookup_skill_id(text) FROM public, anon, authenticated;
+
+-- Bundled activity cover id (pantry, garden, seniors, coast, readers); resolved in the app.
+ALTER TABLE public.activity
+  ADD COLUMN IF NOT EXISTS cover_key text;
+
+GRANT SELECT (cover_key), INSERT (cover_key), UPDATE (cover_key)
+  ON TABLE public.activity TO authenticated;
