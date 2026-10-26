@@ -48,6 +48,8 @@ describe('open activity screens', () => {
     expect(screen.queryByText('FOOD SECURITY')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Open for applications' })).toBeInTheDocument()
     expect(await screen.findByText('Community pantry packing')).toBeInTheDocument()
+    expect(screen.getByText('Sat, 24 Oct')).toBeInTheDocument()
+    expect(screen.getByText('09:00–12:00')).toBeInTheDocument()
     expect(screen.getByText('4')).toBeInTheDocument()
     expect(screen.getByText('Grow a greener neighbourhood')).toBeInTheDocument()
     expect(screen.getByText('Tea & stories with seniors')).toBeInTheDocument()

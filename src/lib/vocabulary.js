@@ -1,4 +1,4 @@
-// Active lookup ids match sprint-3 seed insert order in Supabase.
+// Active lookup ids match supabase/setup.sql seed insert order.
 
 export const CAUSES = [
   { id: 1, name: 'Older adults' },

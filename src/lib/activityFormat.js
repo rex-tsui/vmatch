@@ -15,13 +15,38 @@ export function formatActivityDate(startDate) {
   return format(date, 'EEE, d MMM yyyy')
 }
 
-export function formatActivityWhenShort(activity) {
-  if (!activity.startDate) return activity.when ?? ''
-  const date = format(parseISO(String(activity.startDate).slice(0, 10)), 'EEE, d MMM')
+function shortDate(value) {
+  if (!value) return ''
+  return format(parseISO(String(value).slice(0, 10)), 'EEE, d MMM')
+}
+
+export function formatActivityCardDate(activity) {
+  const startLabel = shortDate(activity.startDate)
+  const endLabel = shortDate(activity.endDate || activity.startDate)
+  const sameDay =
+    !activity.endDate ||
+    String(activity.endDate).slice(0, 10) === String(activity.startDate ?? '').slice(0, 10)
+  if (!startLabel) return ''
+  if (sameDay || startLabel === endLabel) return startLabel
+  return `${startLabel} – ${endLabel}`
+}
+
+export function formatActivityCardTime(activity) {
   const start = formatTimeValue(activity.startTime)
   const end = formatTimeValue(activity.endTime)
-  if (start && end) return `${date} · ${start}–${end}`
-  return date
+  if (start && end) return `${start}–${end}`
+  return start || end || ''
+}
+
+export function formatActivityCardSchedule(activity) {
+  const datePart = formatActivityCardDate(activity)
+  const timePart = formatActivityCardTime(activity)
+  if (datePart && timePart) return `${datePart} · ${timePart}`
+  return datePart || timePart || activity.when || ''
+}
+
+export function formatActivityWhenShort(activity) {
+  return formatActivityCardSchedule(activity)
 }
 
 export function formatActivityListWhen(activity) {

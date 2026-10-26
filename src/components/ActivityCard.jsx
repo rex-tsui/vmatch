@@ -1,6 +1,8 @@
 import { Calendar, Clock } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import {
+  formatActivityCardDate,
+  formatActivityCardTime,
   formatActivityDate,
   formatActivityTimeRange,
   formatTimeValue,
@@ -40,6 +42,29 @@ export function ActivitySchedule({ activity }) {
   )
 }
 
+function ActivityCardSchedule({ activity }) {
+  const date = formatActivityCardDate(activity)
+  const time = formatActivityCardTime(activity)
+  if (!date && !time) return null
+
+  return (
+    <div className="flex flex-col gap-0.5 text-sm leading-5 text-[#6B7280]">
+      {date ? (
+        <p className="flex items-center gap-1.5">
+          <Calendar size={14} className="shrink-0 text-[#0F766E]" strokeWidth={1.75} aria-hidden />
+          {date}
+        </p>
+      ) : null}
+      {time ? (
+        <p className="flex items-center gap-1.5">
+          <Clock size={14} className="shrink-0 text-[#0F766E]" strokeWidth={1.75} aria-hidden />
+          {time}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
 const cardShellClass = 'flex flex-col gap-3 rounded-xl bg-white p-3.5 shadow-sm'
 
 export function ActivityCard({ activity, showApplicants = false, detailTo = '' }) {
@@ -64,9 +89,9 @@ export function ActivityCard({ activity, showApplicants = false, detailTo = '' }
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h3 className="text-lg leading-6 font-semibold text-[#1F2937]">{activity.title}</h3>
-          {showApplicants ? null : <p className="text-sm leading-5 text-[#1F2937]">{activity.organisation}</p>}
+          <p className="text-sm leading-5 text-[#1F2937]">{activity.organisation}</p>
           <LocationLine className="text-sm leading-5">{activity.district}</LocationLine>
-          <ActivitySchedule activity={activity} />
+          <ActivityCardSchedule activity={activity} />
         </div>
       </div>
       {showApplicants ? (
