@@ -3,8 +3,8 @@ import { useAuth } from '../auth/useAuth.js'
 import { PageTitle } from '../components/PageTitle.jsx'
 import { Description } from '../components/Section.jsx'
 import { DateBadge, ShiftCount } from '../components/ShiftCard.jsx'
+import { createActivityStore } from '../lib/activityStore.js'
 import { createShiftAssignmentStore } from '../lib/shiftAssignments.js'
-import { coordinatorActivities } from '../lib/timetable.js'
 import { VolunteerCalendar } from './VolunteerCalendar.jsx'
 
 function formatDate(date) {
@@ -43,7 +43,9 @@ function assignedTime(assignment) {
 export function VolunteerTimetable() {
   const { session } = useAuth()
   const assignmentStore = useMemo(() => createShiftAssignmentStore(), [])
+  const activityStore = useMemo(() => createActivityStore(), [])
   const [state, setState] = useState({ assignments: [], error: '', loading: true })
+  const [activityState, setActivityState] = useState({ items: [], error: '', loading: true })
 
   useEffect(() => {
     let active = true
@@ -66,6 +68,27 @@ export function VolunteerTimetable() {
     }
   }, [assignmentStore, session?.id])
 
+  useEffect(() => {
+    let active = true
+    activityStore
+      .listPublished()
+      .then((items) => {
+        if (active) setActivityState({ items, error: '', loading: false })
+      })
+      .catch((error) => {
+        if (active) {
+          setActivityState({
+            items: [],
+            error: error instanceof Error ? error.message : 'Activities could not be loaded.',
+            loading: false,
+          })
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [activityStore])
+
   return (
     <>
       <div className="bg-white px-6 pt-2 pb-6">
@@ -84,11 +107,16 @@ export function VolunteerTimetable() {
             {state.error}
           </p>
         ) : null}
+        {activityState.error ? (
+          <p role="alert" className="text-sm text-red-700">
+            {activityState.error}
+          </p>
+        ) : null}
         {!state.loading && !state.error ? (
           <>
             <section aria-label="Your assigned activities" className="flex flex-col gap-3">
               {state.assignments.map((assignment) => {
-                const activity = coordinatorActivities.find(
+                const activity = activityState.items.find(
                   (item) => item.id === assignment.activityId,
                 )
                 const date = new Date(`${assignment.date}T12:00:00`)
@@ -125,7 +153,7 @@ export function VolunteerTimetable() {
                 )
               })}
             </section>
-            <VolunteerCalendar assignments={state.assignments} />
+            <VolunteerCalendar assignments={state.assignments} activities={activityState.items} />
           </>
         ) : null}
       </div>

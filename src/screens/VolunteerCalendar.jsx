@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin } from 'lucide-react'
-import { coordinatorActivities, weekdays } from '../lib/timetable.js'
+import { weekdays } from '../lib/timetable.js'
 
 function dateKey(date) {
   const year = date.getFullYear()
@@ -25,9 +25,9 @@ function formatTimeRange(start, end) {
   return `${startLabel}–${endTime.time} ${endTime.suffix}`
 }
 
-function assignmentOccurrences(assignments) {
+function assignmentOccurrences(assignments, activities) {
   return assignments.flatMap((assignment) => {
-    const activity = coordinatorActivities.find((item) => item.id === assignment.activityId)
+    const activity = activities.find((item) => item.id === assignment.activityId)
     const occurrences = []
     const start = new Date(`${assignment.date}T12:00:00`)
     const end = new Date(`${assignment.repeatUntil || assignment.date}T12:00:00`)
@@ -57,8 +57,11 @@ function formatDate(date) {
   }).format(new Date(`${date}T12:00:00`))
 }
 
-export function VolunteerCalendar({ assignments }) {
-  const occurrences = useMemo(() => assignmentOccurrences(assignments), [assignments])
+export function VolunteerCalendar({ assignments, activities }) {
+  const occurrences = useMemo(
+    () => assignmentOccurrences(assignments, activities),
+    [assignments, activities],
+  )
   const [month, setMonth] = useState(() =>
     assignments.length ? new Date(`${assignments[0].date}T12:00:00`) : new Date(),
   )

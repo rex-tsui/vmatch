@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin, Users } from 'lucide-react'
 import { useAuth } from '../auth/useAuth.js'
 import { PageTitle } from '../components/PageTitle.jsx'
-import { coordinatorActivities, weekdays } from '../lib/timetable.js'
+import { weekdays } from '../lib/timetable.js'
+import { createActivityStore } from '../lib/activityStore.js'
 import { createShiftAssignmentStore } from '../lib/shiftAssignments.js'
 import { createVolunteerStore } from '../lib/volunteers.js'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -18,6 +19,27 @@ function formatTimeOption(value) {
   return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${suffix}`
 }
 
+function activityTimeOptions(startTime, endTime) {
+  const options = new Set(TIME_OPTIONS)
+  if (startTime) options.add(startTime)
+  if (endTime) options.add(endTime)
+  return [...options]
+    .filter((time) => (!startTime || time >= startTime) && (!endTime || time <= endTime))
+    .sort()
+}
+
+function defaultShiftEnd(startTime, endTime) {
+  const toMinutes = (time) => {
+    const [hours, minutes] = time.split(':').map(Number)
+    return hours * 60 + minutes
+  }
+  const options = activityTimeOptions(startTime, endTime).filter(
+    (time) => time > startTime && time <= (endTime || '23:59'),
+  )
+  const oneHourLater = toMinutes(startTime) + 60
+  return options.find((time) => toMinutes(time) >= oneHourLater) ?? options.at(-1) ?? ''
+}
+
 function dateKey(date) {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -29,6 +51,10 @@ function addDays(date, days) {
   const result = new Date(`${date}T12:00:00`)
   result.setDate(result.getDate() + days)
   return dateKey(result)
+}
+
+function clampDate(date, start, end) {
+  return date < start ? start : date > end ? end : date
 }
 
 function formatTimeRange(start, end) {
@@ -64,8 +90,10 @@ function Calendar({ activity, activities }) {
   const [editingShiftId, setEditingShiftId] = useState('')
   const [formActivityId, setFormActivityId] = useState(activity.id)
   const [shiftDate, setShiftDate] = useState(activity.dateKey)
-  const [shiftStartTime, setShiftStartTime] = useState('09:00')
-  const [shiftEndTime, setShiftEndTime] = useState('10:00')
+  const [shiftStartTime, setShiftStartTime] = useState(activity.startTime || '09:00')
+  const [shiftEndTime, setShiftEndTime] = useState(() =>
+    defaultShiftEnd(activity.startTime || '09:00', activity.endTime),
+  )
   const [shiftRepeats, setShiftRepeats] = useState(false)
   const [repeatUntil, setRepeatUntil] = useState(() => addDays(activity.dateKey, 7))
   const [remarks, setRemarks] = useState('')
@@ -77,6 +105,16 @@ function Calendar({ activity, activities }) {
   const [saving, setSaving] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState('')
   const formActivity = activities.find((item) => item.id === formActivityId) ?? activity
+  const activityStartTime = formActivity.startTime
+  const activityEndTime = formActivity.endTime
+  const availableStartTimes = activityTimeOptions(activityStartTime, activityEndTime).filter(
+    (time) => !activityEndTime || time < activityEndTime,
+  )
+  const availableEndTimes = activityTimeOptions(shiftStartTime, activityEndTime).filter(
+    (time) => time > shiftStartTime,
+  )
+  const firstActivityDate = formActivity.dateKey
+  const lastActivityDate = formActivity.endDate || formActivity.dateKey
   const [savedAssignments, setSavedAssignments] = useState({
     items: [],
     excludedActivityShifts: [],
@@ -87,6 +125,14 @@ function Calendar({ activity, activities }) {
     monthView.activityId === activity.id
       ? monthView.month
       : new Date(`${activity.dateKey}T12:00:00`)
+  const singleDayActivity = activity.dateKey === (activity.endDate || activity.dateKey)
+  const activityDate = new Date(`${activity.dateKey}T12:00:00`)
+  const activityDateLabel = new Intl.DateTimeFormat('en', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(activityDate)
   useEffect(() => {
     let active = true
     Promise.all([
@@ -186,6 +232,15 @@ function Calendar({ activity, activities }) {
   const detailShifts = detailsDate
     ? visibleShifts(new Date(`${detailsDate}T12:00:00`))
     : []
+  const visibleCalendarShifts = days.flatMap((day) => {
+    const date = dateKey(day)
+    if (date < activity.dateKey || date > (activity.endDate || activity.dateKey)) {
+      return []
+    }
+    return visibleShifts(day)
+      .filter((shift) => shift.activityId === activity.id)
+      .map((shift) => ({ ...shift, occurrenceDate: date }))
+  })
 
   function stageAssignment(assignment) {
     const persisted = savedAssignments.items.some((item) => item.id === editingShiftId)
@@ -270,16 +325,18 @@ function Calendar({ activity, activities }) {
   }
 
   function openAddShift(date = dateKey(new Date())) {
+    const selectedDate = clampDate(date, activity.dateKey, activity.endDate || activity.dateKey)
     setShiftDialogMode('add')
     setEditingShiftId('')
     setFormActivityId(activity.id)
-    setMonthView({ activityId: activity.id, month: new Date(`${date}T12:00:00`) })
-    setSelectedDate(date)
-    setShiftDate(date)
-    setShiftStartTime('09:00')
-    setShiftEndTime('10:00')
+    setMonthView({ activityId: activity.id, month: new Date(`${selectedDate}T12:00:00`) })
+    setSelectedDate(selectedDate)
+    setShiftDate(selectedDate)
+    const startTime = activity.startTime || '09:00'
+    setShiftStartTime(startTime)
+    setShiftEndTime(defaultShiftEnd(startTime, activity.endTime))
     setShiftRepeats(false)
-    setRepeatUntil(addDays(date, 7))
+    setRepeatUntil(clampDate(addDays(selectedDate, 7), selectedDate, activity.endDate || activity.dateKey))
     setRemarks('')
     setShiftVolunteerId(activity.volunteers[0]?.id ?? '')
     setFormError('')
@@ -287,6 +344,7 @@ function Calendar({ activity, activities }) {
   }
 
   function openEditShift(shift) {
+    const shiftActivity = activities.find((item) => item.id === shift.activityId) ?? activity
     const assignment =
       calendarAssignments.find((item) => item.id === shift.assignmentId) ??
       calendarAssignments.find(
@@ -300,10 +358,17 @@ function Calendar({ activity, activities }) {
     setFormActivityId(assignment?.activityId ?? shift.activityId)
     setSelectedDate(assignment?.date ?? shift.date)
     setShiftDate(assignment?.date ?? shift.date)
-    setShiftStartTime(assignment?.startTime ?? shift.startTime ?? '09:00')
-    setShiftEndTime(assignment?.endTime ?? shift.endTime ?? '10:00')
+    const startTime =
+      assignment?.startTime ?? shift.startTime ?? shiftActivity.startTime ?? '09:00'
+    setShiftStartTime(startTime)
+    setShiftEndTime(
+      assignment?.endTime ?? shift.endTime ?? defaultShiftEnd(startTime, shiftActivity.endTime),
+    )
     setShiftRepeats(Boolean(assignment?.repeatUntil))
-    setRepeatUntil(assignment?.repeatUntil ?? addDays(shift.date, 7))
+    setRepeatUntil(
+      assignment?.repeatUntil ??
+        clampDate(addDays(shift.date, 7), shiftActivity.dateKey, shiftActivity.endDate || shiftActivity.dateKey),
+    )
     setRemarks(assignment?.remarks ?? shift.remarks ?? '')
     setShiftVolunteerId(assignment?.volunteerId ?? shift.volunteerId ?? '')
     setFormError('')
@@ -316,12 +381,27 @@ function Calendar({ activity, activities }) {
       setFormError('Choose a volunteer, date, and time.')
       return
     }
+    if (shiftDate < firstActivityDate || shiftDate > lastActivityDate) {
+      setFormError('Shift date must be within the activity date range.')
+      return
+    }
     if (shiftEndTime <= shiftStartTime) {
       setFormError('End time must be after start time.')
       return
     }
+    if (
+      (activityStartTime && shiftStartTime < activityStartTime) ||
+      (activityEndTime && shiftEndTime > activityEndTime)
+    ) {
+      setFormError('Shift time must be within the activity time range.')
+      return
+    }
     if (shiftRepeats && (!repeatUntil || repeatUntil < shiftDate)) {
       setFormError('Choose an end date on or after the first shift date.')
+      return
+    }
+    if (shiftRepeats && repeatUntil > lastActivityDate) {
+      setFormError('Repeat end date must be within the activity date range.')
       return
     }
     const newDates = []
@@ -490,47 +570,51 @@ function Calendar({ activity, activities }) {
         SHIFT CALENDAR
       </p>
       <h2 id="shift-calendar-heading" className="mt-2 text-2xl font-semibold text-[#1F2937]">
-        {monthLabel}
+        {singleDayActivity ? activityDateLabel : monthLabel}
       </h2>
       <div className="mt-4 flex items-center gap-2">
-        <button
-          type="button"
-          aria-label="Previous month"
-          onClick={() =>
-            setMonthView((current) => {
-              const currentMonth =
-                current.activityId === activity.id
-                  ? current.month
-                  : new Date(`${activity.dateKey}T12:00:00`)
-              return {
-                activityId: activity.id,
-                month: new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1),
+        {!singleDayActivity ? (
+          <>
+            <button
+              type="button"
+              aria-label="Previous month"
+              onClick={() =>
+                setMonthView((current) => {
+                  const currentMonth =
+                    current.activityId === activity.id
+                      ? current.month
+                      : new Date(`${activity.dateKey}T12:00:00`)
+                  return {
+                    activityId: activity.id,
+                    month: new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1),
+                  }
+                })
               }
-            })
-          }
-          className="flex size-10 items-center justify-center rounded-full border border-[#D1D5DB] text-[#1F2937]"
-        >
-          <ChevronLeft size={20} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          aria-label="Next month"
-          onClick={() =>
-            setMonthView((current) => {
-              const currentMonth =
-                current.activityId === activity.id
-                  ? current.month
-                  : new Date(`${activity.dateKey}T12:00:00`)
-              return {
-                activityId: activity.id,
-                month: new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1),
+              className="flex size-10 items-center justify-center rounded-full border border-[#D1D5DB] text-[#1F2937]"
+            >
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Next month"
+              onClick={() =>
+                setMonthView((current) => {
+                  const currentMonth =
+                    current.activityId === activity.id
+                      ? current.month
+                      : new Date(`${activity.dateKey}T12:00:00`)
+                  return {
+                    activityId: activity.id,
+                    month: new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1),
+                  }
+                })
               }
-            })
-          }
-          className="flex size-10 items-center justify-center rounded-full border border-[#D1D5DB] text-[#1F2937]"
-        >
-          <ChevronRight size={20} aria-hidden="true" />
-        </button>
+              className="flex size-10 items-center justify-center rounded-full border border-[#D1D5DB] text-[#1F2937]"
+            >
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+          </>
+        ) : null}
         {editing ? (
           <>
             <button
@@ -563,6 +647,56 @@ function Calendar({ activity, activities }) {
         )}
       </div>
 
+      {singleDayActivity ? (
+        <div className="mt-4 overflow-hidden rounded-xl border border-[#D1D5DB]">
+          <div className="flex items-center gap-3 border-b border-[#D1D5DB] bg-[#F3F4F6] px-4 py-3">
+            <CalendarDays size={20} className="text-[#0F766E]" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-[#1F2937]">{activityDateLabel}</p>
+              <p className="text-sm text-[#6B7280]">One-day activity</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2 p-3">
+            {visibleShifts(activityDate).map((shift) =>
+              editing ? (
+                <button
+                  key={shift.id}
+                  type="button"
+                  aria-label={`Edit shift: ${shift.volunteer?.name ?? 'Volunteer'}, ${shift.time}`}
+                  onClick={() => openEditShift(shift)}
+                  className="flex flex-col gap-1 rounded-lg bg-[#F8F1EB] p-3 text-left"
+                >
+                  <span className="font-semibold text-[#1F2937]">
+                    {shift.volunteer?.name ?? 'Volunteer'}
+                  </span>
+                  <span className="text-sm text-[#9A5B3C]">
+                    {shift.time}
+                  </span>
+                </button>
+              ) : (
+                <button
+                  key={shift.id}
+                  type="button"
+                  aria-label={`${shift.volunteer?.name ?? 'Volunteer'}, ${shift.time}`}
+                  onClick={() => setDetailsDate(activity.dateKey)}
+                  className="flex flex-col gap-1 rounded-lg bg-[#F8F1EB] p-3 text-left"
+                >
+                  <span className="font-semibold text-[#1F2937]">
+                    {shift.volunteer?.name ?? 'Volunteer'}
+                  </span>
+                  <span className="text-sm text-[#9A5B3C]">
+                    {shift.time}
+                  </span>
+                </button>
+              ),
+            )}
+            {!visibleShifts(activityDate).length ? (
+              <p className="px-1 py-2 text-sm text-[#6B7280]">No shifts assigned for this date.</p>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+      <>
       <div className="mt-4 overflow-hidden rounded-xl border border-[#D1D5DB]">
         <div className="grid grid-cols-7 bg-[#F3F4F6]">
           {weekdays.map((day) => (
@@ -578,6 +712,8 @@ function Calendar({ activity, activities }) {
           {days.map((day) => {
             const key = dateKey(day)
             const inMonth = day.getMonth() === month.getMonth()
+            const inActivityDateRange =
+              key >= activity.dateKey && key <= (activity.endDate || activity.dateKey)
             const shifts = visibleShifts(day)
             const selected = selectedDate === key
             const contents = (
@@ -593,21 +729,21 @@ function Calendar({ activity, activities }) {
                     editing ? (
                       <span
                         key={shift.id}
-                        title={shift.activityTitle}
-                        className="truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-[10px] font-medium leading-none text-[#9A5B3C]"
+                        title={`${shift.volunteer?.name ?? 'Volunteer'} · ${shift.time}`}
+                        className="truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-[9px] font-medium leading-tight text-[#9A5B3C]"
                       >
-                        {shift.time.split('–')[0].trim()}
+                        {shift.volunteer?.name ?? 'Volunteer'} · {shift.time}
                       </span>
                     ) : (
                       <button
                         key={shift.id}
                         type="button"
-                        title={`${shift.activityTitle} · ${shift.time}`}
-                        aria-label={`${shift.time}, ${shift.activityTitle}`}
+                        title={`${shift.volunteer?.name ?? 'Volunteer'} · ${shift.time}`}
+                        aria-label={`${shift.volunteer?.name ?? 'Volunteer'}, ${shift.time}`}
                         onClick={() => setDetailsDate(key)}
-                        className="w-full truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-left text-[10px] font-medium leading-none text-[#9A5B3C]"
+                        className="w-full truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-left text-[9px] font-medium leading-tight text-[#9A5B3C]"
                       >
-                        {shift.time.split('–')[0].trim()}
+                        {shift.volunteer?.name ?? 'Volunteer'} · {shift.time}
                       </button>
                     )
                   ))}
@@ -638,13 +774,14 @@ function Calendar({ activity, activities }) {
               >
                 <button
                   type="button"
+                  disabled={!inActivityDateRange}
                   aria-label={`Add shift on ${new Intl.DateTimeFormat('en', {
                     weekday: 'long',
                     month: 'long',
                     day: 'numeric',
                   }).format(day)}`}
                   onClick={() => openAddShift(key)}
-                  className="absolute inset-0"
+                  className="absolute inset-0 disabled:cursor-not-allowed"
                 />
                 <span className="pointer-events-none relative z-10 p-1.5 text-sm font-medium text-[#1F2937]">
                   {day.getDate()}
@@ -654,15 +791,15 @@ function Calendar({ activity, activities }) {
                     <button
                       key={shift.id}
                       type="button"
-                      title={`${shift.activityTitle} · ${shift.time}`}
-                      aria-label={`Edit shift: ${shift.time}, ${shift.activityTitle}`}
+                      title={`${shift.volunteer?.name ?? 'Volunteer'} · ${shift.time}`}
+                      aria-label={`Edit shift: ${shift.volunteer?.name ?? 'Volunteer'}, ${shift.time}`}
                       onClick={(event) => {
                         event.stopPropagation()
                         openEditShift(shift)
                       }}
-                      className="w-full truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-left text-[10px] font-medium leading-none text-[#9A5B3C]"
+                      className="w-full truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-left text-[9px] font-medium leading-tight text-[#9A5B3C]"
                     >
-                      {shift.time.split('–')[0].trim()}
+                      {shift.volunteer?.name ?? 'Volunteer'} · {shift.time}
                     </button>
                   ))}
                 </span>
@@ -675,6 +812,37 @@ function Calendar({ activity, activities }) {
           })}
         </div>
       </div>
+      {visibleCalendarShifts.length ? (
+        <section aria-label="Assigned shifts for visible calendar dates" className="mt-4">
+          <h3 className="mb-2 text-sm font-semibold text-[#1F2937]">Assigned shifts</h3>
+          <ul className="flex flex-col gap-2">
+            {visibleCalendarShifts.map((shift) => (
+              <li
+                key={`${shift.id}-${shift.occurrenceDate}`}
+                className="flex items-start justify-between gap-3 rounded-lg bg-[#F8F1EB] px-3 py-2"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium text-[#1F2937]">
+                    {shift.volunteer?.name ?? 'Volunteer'}
+                  </span>
+                  <span className="block text-xs text-[#6B7280]">
+                    {new Intl.DateTimeFormat('en', {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                    }).format(new Date(`${shift.occurrenceDate}T12:00:00`))}
+                  </span>
+                </span>
+                <span className="shrink-0 text-sm font-semibold text-[#9A5B3C]">
+                  {shift.time}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      </>
+      )}
 
       {savedAssignments.error ? (
         <p role="alert" className="mt-3 text-sm text-red-700">
@@ -753,9 +921,13 @@ function Calendar({ activity, activities }) {
                       })
                     }
                     if (shiftRepeats && nextDate) {
-                      setRepeatUntil(addDays(nextDate, 7))
+                      setRepeatUntil(
+                        clampDate(addDays(nextDate, 7), nextDate, lastActivityDate),
+                      )
                     }
                   }}
+                  min={firstActivityDate}
+                  max={lastActivityDate}
                   className="rounded-xl border border-[#D1D5DB] px-3 py-2.5 text-sm font-normal text-[#1F2937]"
                 />
               </label>
@@ -768,14 +940,12 @@ function Calendar({ activity, activities }) {
                     const nextStart = event.target.value
                     setShiftStartTime(nextStart)
                     if (shiftEndTime <= nextStart) {
-                      setShiftEndTime(
-                        TIME_OPTIONS.find((option) => option > nextStart) ?? '',
-                      )
+                      setShiftEndTime(defaultShiftEnd(nextStart, activityEndTime))
                     }
                   }}
                   className="rounded-xl border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm font-normal text-[#1F2937]"
                 >
-                  {TIME_OPTIONS.slice(0, -1).map((time) => (
+                  {availableStartTimes.map((time) => (
                     <option key={time} value={time}>
                       {formatTimeOption(time)}
                     </option>
@@ -790,7 +960,7 @@ function Calendar({ activity, activities }) {
                   onChange={(event) => setShiftEndTime(event.target.value)}
                   className="rounded-xl border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm font-normal text-[#1F2937]"
                 >
-                  {TIME_OPTIONS.filter((time) => time > shiftStartTime).map((time) => (
+                  {availableEndTimes.map((time) => (
                     <option key={time} value={time}>
                       {formatTimeOption(time)}
                     </option>
@@ -804,7 +974,9 @@ function Calendar({ activity, activities }) {
                   onChange={(event) => {
                     setShiftRepeats(event.target.checked)
                     if (event.target.checked && shiftDate) {
-                      setRepeatUntil(addDays(shiftDate, 7))
+                      setRepeatUntil(
+                        clampDate(addDays(shiftDate, 7), shiftDate, lastActivityDate),
+                      )
                     }
                   }}
                   className="size-4 accent-[#0F766E]"
@@ -818,6 +990,7 @@ function Calendar({ activity, activities }) {
                     type="date"
                     required
                     min={shiftDate}
+                    max={lastActivityDate}
                     value={repeatUntil}
                     onChange={(event) => setRepeatUntil(event.target.value)}
                     className="rounded-xl border border-[#D1D5DB] px-3 py-2.5 text-sm font-normal text-[#1F2937]"
@@ -1012,7 +1185,10 @@ function Calendar({ activity, activities }) {
 }
 
 export function CoordinatorTimetable() {
-  const [selectedId, setSelectedId] = useState(coordinatorActivities[0].id)
+  const { session } = useAuth()
+  const [selectedId, setSelectedId] = useState('')
+  const activityStore = useMemo(() => createActivityStore(), [])
+  const [activityState, setActivityState] = useState({ items: [], error: '', loading: true })
   const volunteerStore = useMemo(() => createVolunteerStore(), [])
   const [volunteers, setVolunteers] = useState([])
   const [volunteerProfiles, setVolunteerProfiles] = useState({
@@ -1020,10 +1196,34 @@ export function CoordinatorTimetable() {
     loading: true,
   })
   const activities = useMemo(
-    () => coordinatorActivities.map((activity) => ({ ...activity, volunteers })),
-    [volunteers],
+    () => activityState.items.map((activity) => ({ ...activity, volunteers })),
+    [activityState.items, volunteers],
   )
   const selectedActivity = activities.find((activity) => activity.id === selectedId)
+
+  useEffect(() => {
+    let active = true
+    activityStore
+      .listForCoordinator(session?.id)
+      .then((items) => {
+        if (active) {
+          setActivityState({ items, error: '', loading: false })
+          setSelectedId(items[0]?.id ?? '')
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setActivityState({
+            items: [],
+            error: error instanceof Error ? error.message : 'Activities could not be loaded.',
+            loading: false,
+          })
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [activityStore, session?.id])
 
   useEffect(() => {
     let active = true
@@ -1070,31 +1270,44 @@ export function CoordinatorTimetable() {
               YOUR ACTIVITIES
             </h2>
             <span className="rounded-full bg-[#F0FDFA] px-3 py-1 text-sm font-medium text-[#115E59]">
-              {activities.length} active
+              {activities.length} activities
             </span>
           </div>
-          <label className="sr-only" htmlFor="activity-select">
-            Select an activity
-          </label>
-          <select
-            id="activity-select"
-            value={selectedId}
-            onChange={(event) => setSelectedId(event.target.value)}
-            className="mt-3 w-full rounded-xl border border-[#D1D5DB] bg-white px-4 py-4 text-base text-[#1F2937] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
-          >
-            {activities.map((activity) => (
-              <option key={activity.id} value={activity.id}>
-                {activity.month} {activity.day} — {activity.title}
-              </option>
-            ))}
-          </select>
-          <p className="mt-3 flex items-center gap-2 text-sm text-[#6B7280]">
-            <Users size={18} aria-hidden="true" />
-            {selectedActivity.spotsFilled} of {selectedActivity.capacity} spots filled
-          </p>
+          {activityState.loading ? (
+            <p role="status" className="mt-3 text-sm text-[#6B7280]">Loading activities…</p>
+          ) : null}
+          {activityState.error ? (
+            <p role="alert" className="mt-3 text-sm text-red-700">{activityState.error}</p>
+          ) : null}
+          {!activityState.loading && !activityState.error && !activities.length ? (
+            <p className="mt-3 text-sm text-[#6B7280]">No activities found for this organization.</p>
+          ) : null}
+          {activities.length ? (
+            <>
+              <label className="sr-only" htmlFor="activity-select">
+                Select an activity
+              </label>
+              <select
+                id="activity-select"
+                value={selectedActivity?.id ?? ''}
+                onChange={(event) => setSelectedId(event.target.value)}
+                className="mt-3 w-full rounded-xl border border-[#D1D5DB] bg-white px-4 py-4 text-base text-[#1F2937] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+              >
+                {activities.map((activity) => (
+                  <option key={activity.id} value={activity.id}>
+                    {activity.month} {activity.day} — {activity.title}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-3 flex items-center gap-2 text-sm text-[#6B7280]">
+                <Users size={18} aria-hidden="true" />
+                Capacity: {selectedActivity?.capacity} volunteers
+              </p>
+            </>
+          ) : null}
         </section>
 
-        <section
+        {selectedActivity ? <section
           aria-labelledby="selected-event-heading"
           className="rounded-xl bg-white p-5 shadow-sm"
         >
@@ -1121,9 +1334,9 @@ export function CoordinatorTimetable() {
               {selectedActivity.place}
             </p>
           </div>
-        </section>
+        </section> : null}
 
-        <section aria-labelledby="volunteers-heading" className="rounded-xl bg-white p-5 shadow-sm">
+        {selectedActivity ? <section aria-labelledby="volunteers-heading" className="rounded-xl bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <h2 id="volunteers-heading" className="text-xl font-semibold text-[#1F2937]">
               Volunteer profiles
@@ -1168,9 +1381,9 @@ export function CoordinatorTimetable() {
           {!volunteerProfiles.loading && !volunteerProfiles.error && !volunteers.length ? (
             <p className="mt-3 text-sm text-[#6B7280]">No volunteer profiles found.</p>
           ) : null}
-        </section>
+        </section> : null}
 
-        <Calendar activity={selectedActivity} activities={activities} />
+        {selectedActivity ? <Calendar activity={selectedActivity} activities={activities} /> : null}
       </div>
     </>
   )
