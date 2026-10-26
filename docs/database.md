@@ -4,6 +4,8 @@ Profile and activity share one `cause` table and one `district` table. A profile
 
 On **Create an activity**, **Open for applications** is the coordinator-facing label for `activity.published`. When `published` is true, volunteers see the activity under **Open for applications** and the detail badge reads **Open for applications**. When false, it stays off that list until published.
 
+`activity.cover_key` is the bundled cover chosen on **Create an activity**. Allowed values are `pantry`, `garden`, `seniors`, `coast`, and `readers`. The app maps each id to a photo in `src/assets`. Null means the activity has no cover. This is not a file upload.
+
 The diagram is the schema after the replaced columns are gone. `organisation` and `shift_assignment` are unchanged and are not shown.
 
 ```mermaid
@@ -79,5 +81,6 @@ erDiagram
     time end_time
     int capacity
     boolean published
+    text cover_key
   }
 ```
