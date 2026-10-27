@@ -1,7 +1,7 @@
 import { createSupabaseClient } from './supabase.js'
 
 const ACTIVITY_COLUMNS =
-  'activity_id, created_by, title, cause, description, place, district, start_date, end_date, start_time, end_time, capacity, published'
+  'activity_id, created_by, title, cause_id, description, place, district_id, start_date, end_date, start_time, end_time, capacity, published, cause(name), district(name)'
 
 function formatTimeRange(start, end) {
   const format = (value) => {
@@ -53,10 +53,10 @@ function fromRow(row) {
     id: row.activity_id,
     createdBy: row.created_by,
     title: row.title,
-    cause: row.cause ?? '',
+    cause: row.cause?.name ?? '',
     description: row.description ?? '',
     place: row.place,
-    district: row.district ?? '',
+    district: row.district?.name ?? '',
     dateKey: row.start_date,
     endDate: row.end_date,
     day: String(startDate.getDate()),

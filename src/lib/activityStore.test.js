@@ -5,10 +5,12 @@ const activityRow = {
   activity_id: 'activity-uuid',
   created_by: 'coordinator-uuid',
   title: 'Community garden weekend',
-  cause: 'Environment',
+  cause_id: 9,
+  cause: { name: 'Environment' },
   description: 'Care for the community garden.',
   place: 'Clissold Community Garden',
-  district: 'Clissold',
+  district_id: 15,
+  district: { name: 'Tai Po' },
   start_date: '2026-10-18',
   end_date: '2026-10-20',
   start_time: '09:00:00',
@@ -22,23 +24,24 @@ function mockClient({ data = [activityRow], error = null } = {}) {
     eq: vi.fn().mockReturnThis(),
     order: vi.fn(async () => ({ data, error })),
   }
+  const select = vi.fn(() => query)
   const client = {
-    from: vi.fn(() => ({
-      select: vi.fn(() => query),
-    })),
+    from: vi.fn(() => ({ select })),
   }
-  return { client, query }
+  return { client, query, select }
 }
 
 describe('activity store', () => {
   it('loads a coordinator’s database activities and formats a multi-day range', async () => {
-    const { client, query } = mockClient()
+    const { client, query, select } = mockClient()
     const store = createActivityStore({ client })
 
     expect(await store.listForCoordinator('coordinator-uuid')).toEqual([
       expect.objectContaining({
         id: 'activity-uuid',
         createdBy: 'coordinator-uuid',
+        cause: 'Environment',
+        district: 'Tai Po',
         dateKey: '2026-10-18',
         endDate: '2026-10-20',
         date: 'Oct 18 – Oct 20 2026',
@@ -47,6 +50,9 @@ describe('activity store', () => {
       }),
     ])
     expect(client.from).toHaveBeenCalledWith('activity')
+    expect(select).toHaveBeenCalledWith(
+      'activity_id, created_by, title, cause_id, description, place, district_id, start_date, end_date, start_time, end_time, capacity, published, cause(name), district(name)',
+    )
     expect(query.eq).toHaveBeenCalledWith('created_by', 'coordinator-uuid')
     expect(query.order).toHaveBeenCalledWith('start_date')
   })
