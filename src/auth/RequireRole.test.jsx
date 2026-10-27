@@ -41,7 +41,9 @@ afterEach(() => {
 describe('role guard', () => {
   it('sends a signed-out person to volunteer sign-in', async () => {
     renderAt('/volunteer/profile')
-    expect(await screen.findByRole('heading', { name: /A little time/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
+    ).toBeInTheDocument()
     expect(screen.getByText('Vmatch')).toBeInTheDocument()
   })
 
@@ -57,19 +59,33 @@ describe('role guard', () => {
     expect(screen.getByText('Vmatch')).toBeInTheDocument()
   })
 
+  it('returns to sign-in from the header on sign-up', async () => {
+    renderAt('/volunteer/sign-up')
+    expect(await screen.findByRole('heading', { name: /Sign up for/i })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Sign in' }))
+    expect(
+      await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/sign-in')
+  })
+
   it('swaps the role fields when the other role is chosen', async () => {
     renderAt('/volunteer/sign-up')
-    const name = await screen.findByLabelText('Full name')
-    fireEvent.change(name, { target: { value: 'Maya Chan' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Maya Chan' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     fireEvent.click(screen.getByRole('button', { name: /Coordinator/ }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/coordinator/sign-up')
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     expect(await screen.findByLabelText('Organization name')).toBeEnabled()
     expect(screen.getByLabelText('Contact person')).toBeEnabled()
-    expect(screen.getByLabelText('Full name')).toBeDisabled()
-    expect(screen.getByTestId('location')).toHaveTextContent('/coordinator/sign-up')
+    expect(screen.queryByLabelText('Full name')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     fireEvent.click(screen.getByRole('button', { name: /Volunteer/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     expect(screen.getByLabelText('Full name')).toBeEnabled()
     expect(screen.getByLabelText('Full name')).toHaveValue('Maya Chan')
-    expect(screen.getByLabelText('Organization name')).toBeDisabled()
+    expect(screen.queryByLabelText('Organization name')).not.toBeInTheDocument()
   })
 
   it('keeps a volunteer on My profile', async () => {
@@ -95,16 +111,20 @@ describe('role guard', () => {
     expect(await screen.findByRole('heading', { name: 'Account settings' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete account' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
-    expect(await screen.findByRole('heading', { name: /A little time/i })).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/volunteer/sign-in')
+    expect(
+      await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/sign-in')
   })
 
   it('signs a coordinator out to volunteer sign-in', async () => {
     renderAt('/organisation/account-settings', 'coordinator-neighbourhood')
     expect(await screen.findByRole('heading', { name: 'Account settings' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
-    expect(await screen.findByRole('heading', { name: /A little time/i })).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/volunteer/sign-in')
+    expect(
+      await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/sign-in')
   })
 
   it('shows the organization delete label for a coordinator', async () => {

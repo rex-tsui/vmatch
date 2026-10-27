@@ -6,11 +6,11 @@ A coordinator looks after one organisation, publishes activities, and keeps a re
 
 ## Status
 
-Sprint 2 is the current work: each role can update their own page.
+Sprint 4 is the current work: a volunteer can browse open activities and apply; a coordinator can open an applicant’s profile from Activity detail.
 
-A volunteer edits My profile. A coordinator edits Organization. Creating an account opens that editor first. Signing in later opens the home screen for that role: My profile, or Organization. Photo and logo files are shown, and upload is left for later. Account settings are available for both roles. The production build installs on a phone and opens these screens. Later sprints open in that same installed app.
+From the home screen, sign in as a volunteer, open Open activities, open an activity, and apply. Sign in as a coordinator, open My activities and Activity detail, then Review to see the applicant profile. Photo and logo upload stay out for now. The production build installs on a phone and opens these screens. Later sprints open in that same installed app.
 
-Fields that hold more than one item are typed with commas, for example `Saturday, Sunday`. The profile shows those items separated by a dot: `Saturday · Sunday`. Causes are shown as tags.
+On My profile, a volunteer picks causes, districts, skills, languages, days, and times of day from the shared lists. The profile shows those choices separated by a dot, for example `Saturday · Sunday`. Organisation fields on Edit organization stay as dotted text. Causes on activities and profiles are shown as tags.
 
 ```bash
 npm install
@@ -27,7 +27,7 @@ npm run build
 
 The default layout is 402px wide, the iPhone 17 Pro portrait width. Narrower phones use the full screen.
 
-Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Apply `supabase/sprint-1.sql`, then `supabase/sprint-2.sql`, on that project. Until both keys exist, accounts stay in the browser. Sample sign-in uses the password `goodtogether`:
+Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. On a **new** Supabase project, run `supabase/setup.sql` once in the SQL editor (it creates tables and sample data; do not run it on a database that already has this schema). Until both keys exist, accounts stay in the browser. Sample sign-in uses the password `goodtogether`:
 
 - Volunteer: maya.chan@email.com
 - Coordinator: hello@neighbourhood.hk
@@ -62,3 +62,13 @@ Each sprint lasts one week and adds the smallest piece a person can use. A story
 Scope, screen names, colours, and the glossary are in [docs/design-plan.md](docs/design-plan.md).
 
 Wireframes: [Volunteer app wireframes](https://www.figma.com/design/CgHj1798qvck1jyHJhFRE3/Volunteer-app-wireframes?node-id=71-2)
+
+## Credits
+
+Community story portraits on the guest home come from [Untitled UI’s free avatars](https://www.untitledui.com/avatars). The photos are sourced from Unsplash and Pexels and are free for commercial use under the [Unsplash license](https://unsplash.com/license) and the [Pexels license](https://www.pexels.com/license/). They are used in the app only, not republished as a UI kit.
+
+| Story name | File | Photographer | Source |
+| --- | --- | --- | --- |
+| Elena Ho | `nicola-harris.jpg` | [Foto Sushi](https://unsplash.com/photos/jKuch64WZ_o) | Unsplash |
+| Alex Wong | `olly-schroeder.jpg` | [Ketut Subiyanto](https://www.pexels.com/photo/man-wearing-his-black-suit-on-white-background-4965012/) | Pexels |
+| Maya Chan | `katy-fuller.jpg` | [Đỗ Ngọc Tú Quyên](https://www.pexels.com/photo/photo-of-a-woman-smiling-1520760/) | Pexels |

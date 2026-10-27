@@ -29,6 +29,7 @@ pnpm-debug.log*
 Thumbs.db
 Desktop.ini
 .idea
+.cursor
 *.suo
 *.ntvs*
 *.njsproj

@@ -4,18 +4,22 @@ import { AuthProvider } from './auth/AuthContext.jsx'
 import { GuestOnly, RequireRole } from './auth/RequireRole.jsx'
 import { CoordinatorShell, VolunteerShell } from './components/RoleShell.jsx'
 import { AccountSettings } from './screens/AccountSettings.jsx'
+import { ActivityDetail } from './screens/ActivityDetail.jsx'
 import { CoordinatorActivities } from './screens/CoordinatorActivities.jsx'
-import { CoordinatorSignIn } from './screens/CoordinatorSignIn.jsx'
+import { CreateActivity } from './screens/CreateActivity.jsx'
 import { CoordinatorTimetable } from './screens/CoordinatorTimetable.jsx'
 import { EditOrganisation } from './screens/EditOrganisation.jsx'
 import { EditProfile } from './screens/EditProfile.jsx'
 import { OrganisationHome } from './screens/OrganisationHome.jsx'
 import { RootRedirect } from './screens/RootRedirect.jsx'
+import { Applicant } from './screens/Applicant.jsx'
 import { VolunteerActivities } from './screens/VolunteerActivities.jsx'
+import { VolunteerActivity } from './screens/VolunteerActivity.jsx'
 import { VolunteerProfile } from './screens/VolunteerProfile.jsx'
 import { VolunteerTimetable } from './screens/VolunteerTimetable.jsx'
-import { SignUpScreen } from './screens/SignUpScreen.jsx'
-import { VolunteerSignIn } from './screens/VolunteerSignIn.jsx'
+import { AuthLayout } from './screens/auth/AuthLayout.jsx'
+import { SignInPage } from './screens/auth/SignInPage.jsx'
+import { SignUpPage } from './screens/auth/SignUpPage.jsx'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -33,30 +37,13 @@ export function AppRoutes() {
       <ScrollToTop />
       <Routes>
       <Route path="/" element={<RootRedirect />} />
-      <Route
-        path="/volunteer/sign-in"
-        element={
-          <GuestOnly>
-            <VolunteerSignIn />
-          </GuestOnly>
-        }
-      />
-      <Route
-        path="/coordinator/sign-in"
-        element={
-          <GuestOnly>
-            <CoordinatorSignIn />
-          </GuestOnly>
-        }
-      />
-      <Route
-        path="/:role/sign-up"
-        element={
-          <GuestOnly>
-            <SignUpScreen />
-          </GuestOnly>
-        }
-      />
+      <Route path="/volunteer/sign-in" element={<Navigate to="/sign-in" replace />} />
+      <Route path="/coordinator/sign-in" element={<Navigate to="/sign-in" replace />} />
+      <Route element={<GuestOnly><AuthLayout /></GuestOnly>}>
+        <Route path="/sign-in" element={<SignInPage />} />
+        <Route path="/volunteer/sign-up" element={<SignUpPage role="volunteer" />} />
+        <Route path="/coordinator/sign-up" element={<SignUpPage role="coordinator" />} />
+      </Route>
       <Route
         element={
           <RequireRole role="volunteer">
@@ -65,6 +52,7 @@ export function AppRoutes() {
         }
       >
         <Route path="/volunteer/activities" element={<VolunteerActivities />} />
+        <Route path="/volunteer/activities/:activityId" element={<VolunteerActivity />} />
         <Route path="/volunteer/profile" element={<VolunteerProfile />} />
         <Route path="/volunteer/profile/edit" element={<EditProfile />} />
         <Route path="/volunteer/timetable" element={<VolunteerTimetable />} />
@@ -87,6 +75,12 @@ export function AppRoutes() {
         <Route path="/organisation" element={<OrganisationHome />} />
         <Route path="/organisation/edit" element={<EditOrganisation />} />
         <Route path="/organisation/activities" element={<CoordinatorActivities />} />
+        <Route path="/organisation/activities/new" element={<CreateActivity />} />
+        <Route path="/organisation/activities/:activityId" element={<ActivityDetail />} />
+        <Route
+          path="/organisation/activities/:activityId/applicants/:profileId"
+          element={<Applicant />}
+        />
         <Route path="/organisation/timetable" element={<CoordinatorTimetable />} />
       </Route>
       <Route

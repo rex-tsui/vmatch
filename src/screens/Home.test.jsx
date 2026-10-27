@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '../App.jsx'
@@ -20,6 +20,12 @@ function memoryStorage(sessionId) {
 function LocationProbe() {
   const { pathname } = useLocation()
   return <div data-testid="location">{pathname}</div>
+}
+
+function visibleStory(container, name) {
+  return within(container)
+    .getAllByText(name)
+    .find((node) => !node.closest('[aria-hidden="true"]'))
 }
 
 function renderAt(path, sessionId) {
@@ -45,9 +51,33 @@ describe('home screen', () => {
     expect(screen.queryByText('Popular this week')).not.toBeInTheDocument()
     expect(screen.getByText('A few hours here can mean the world.')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Gardening in Sai Kung')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Brighton Beach Clean-Up' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      'Community garden morning',
+      'Plant trees for tomorrow',
+      'Brighton Beach Clean-Up',
+      'From the community',
+    ])
     expect(screen.getByText('One community for volunteers & coordinators.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/volunteer/sign-in')
+    expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Read how neighbours use Vmatch.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/volunteer/sign-up')
+
+    const community = screen.getByRole('region', { name: 'From the community' })
+    expect(visibleStory(community, 'Elena Ho')).toBeTruthy()
+    expect(visibleStory(community, 'Alex Wong')).toBeUndefined()
+    expect(visibleStory(community, 'Maya Chan')).toBeUndefined()
+    expect(within(community).getAllByRole('presentation')).toHaveLength(1)
+    expect(within(community).getAllByRole('presentation', { hidden: true })).toHaveLength(3)
+
+    fireEvent.click(within(community).getByRole('button', { name: "Show Alex Wong's story" }))
+    expect(visibleStory(community, 'Alex Wong')).toBeTruthy()
+    expect(visibleStory(community, 'Elena Ho')).toBeUndefined()
+
+    const reel = community.querySelector('[aria-live="polite"]')
+    fireEvent.pointerDown(reel, { clientX: 200, pointerId: 1, pointerType: 'touch' })
+    fireEvent.pointerUp(reel, { clientX: 120, pointerId: 1, pointerType: 'touch' })
+    expect(visibleStory(community, 'Maya Chan')).toBeTruthy()
   })
 
   it('filters activities and opens sign-in', async () => {
@@ -57,8 +87,10 @@ describe('home screen', () => {
     expect(screen.queryByRole('heading', { name: 'Plant trees for tomorrow' })).not.toBeInTheDocument()
     expect(screen.getByText('No activities match that search.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByRole('heading', { name: /A little time/i })).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/volunteer/sign-in')
+    expect(
+      await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/sign-in')
     fireEvent.click(screen.getByRole('link', { name: 'Browse home' }))
     expect(await screen.findByRole('heading', { name: 'Small actions, brighter shores' })).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/')

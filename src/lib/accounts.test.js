@@ -80,18 +80,19 @@ describe('local accounts', () => {
     })
     const session = await accounts.updateProfile({
       fullName: 'Maya Lee',
-      districts: 'Sai Kung, Kowloon City',
-      causes: 'Environment',
-      skills: 'First aid, Cooking',
-      languages: 'English',
-      days: 'Saturday',
-      timeOfDay: 'Afternoon',
+      districtIds: [17, 7],
+      causeIds: [9],
+      skillIds: [2, 1],
+      languageIds: [2],
+      weekdayIds: [6],
+      timeOfDayIds: [2],
       about: 'I help at the pantry.',
       experience: 'One year.',
     })
     expect(session.fullName).toBe('Maya Lee')
-    expect(session.skills).toBe('First aid · Cooking')
+    expect(session.skills).toBe('First aid · Food preparation')
     expect(session.districts).toBe('Sai Kung · Kowloon City')
+    expect(session.causeIds).toEqual([9])
     expect(session.memberSince).toBe(2024)
     expect(await accounts.getSession()).toMatchObject({ fullName: 'Maya Lee', days: 'Saturday' })
   })

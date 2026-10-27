@@ -60,11 +60,13 @@ export function OrganisationHome() {
           </div>
           <Detail title="Community served">{dottedList(session.community)}</Detail>
           <Detail title="District">{session.district}</Detail>
-          <Detail title="Address">{session.address}</Detail>
+          <Detail title="Address">
+            <span className="select-text">{session.address}</span>
+          </Detail>
           <Detail title="Contact person">{session.contactPerson}</Detail>
           <Detail title="Email & phone">
-            <p className="break-words">{email}</p>
-            <p>{session.phone}</p>
+            <p className="select-text break-words">{email}</p>
+            <p className="select-text">{session.phone}</p>
           </Detail>
         </section>
         <PrimaryButton onClick={() => navigate('/organisation/edit')}>Edit organization</PrimaryButton>

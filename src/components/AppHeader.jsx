@@ -119,7 +119,7 @@ export function AppHeader({ trailing, showBrand = false }) {
 
 export function RoleTag({ children }) {
   return (
-    <span className="rounded-full bg-[#F0FDFA] px-3 py-0.5 text-sm leading-5 text-[#115E59]">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0FDFA] px-3 py-0.5 text-sm leading-5 text-[#115E59]">
       {children}
     </span>
   )

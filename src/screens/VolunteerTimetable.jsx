@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { LocationLine } from '../components/LocationLine.jsx'
 import { PageTitle } from '../components/PageTitle.jsx'
 import { Description, SectionHeading } from '../components/Section.jsx'
-import { ShiftCard, ShiftCount } from '../components/ShiftCard.jsx'
+import { ShiftCard, ShiftCount, shiftCardMetaClass } from '../components/ShiftCard.jsx'
 import {
   may2025Weeks,
   volunteerAssignedDays,
@@ -68,16 +68,18 @@ export function VolunteerTimetable() {
       <div className="bg-white px-6 pt-2 pb-6">
         <PageTitle schedule>Timetable</PageTitle>
       </div>
-      <div className="flex flex-col gap-4 px-6 py-6">
+      <div className="flex flex-col gap-5 px-6 py-6">
         <Description>See the shifts assigned to you.</Description>
         <ShiftCount count={volunteerShifts.length} />
-        {volunteerShifts.map((shift) => (
-          <ShiftCard key={shift.id} day={shift.day} month={shift.month} title={shift.title}>
-            <p className="text-sm leading-5 text-[#1F2937]">{shift.organisation}</p>
-            <LocationLine className="text-sm leading-5">{shift.place}</LocationLine>
-            <p className="text-sm leading-5 text-[#6B7280]">{shift.when}</p>
-          </ShiftCard>
-        ))}
+        <div className="flex flex-col gap-3.5">
+          {volunteerShifts.map((shift) => (
+            <ShiftCard key={shift.id} day={shift.day} month={shift.month} title={shift.title}>
+              <p className={`${shiftCardMetaClass} text-[#1F2937]`}>{shift.organisation}</p>
+              <LocationLine className={shiftCardMetaClass}>{shift.place}</LocationLine>
+              <p className={`${shiftCardMetaClass} text-[#6B7280]`}>{shift.when}</p>
+            </ShiftCard>
+          ))}
+        </div>
         <MonthCalendar />
       </div>
     </>

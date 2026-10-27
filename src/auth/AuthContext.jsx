@@ -10,13 +10,21 @@ export function AuthProvider({ children, accounts }) {
 
   useEffect(() => {
     let active = true
-    api.getSession().then((next) => {
-      if (!active) {
-        return
-      }
-      setSession(next)
-      setLoading(false)
-    })
+    api.getSession()
+      .then((next) => {
+        if (!active) {
+          return
+        }
+        setSession(next)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!active) {
+          return
+        }
+        setSession(null)
+        setLoading(false)
+      })
     return () => {
       active = false
     }
@@ -57,6 +65,7 @@ export function AuthProvider({ children, accounts }) {
       clearSignedOut() {
         setSignedOut(false)
       },
+      activities: api.activities,
     }),
     [api, session, loading, signedOut],
   )

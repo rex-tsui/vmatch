@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
 import { AuthProvider } from '../auth/AuthContext.jsx'
+import { coverSrc } from '../lib/activityCovers.js'
 import { createLocalAccounts } from '../lib/accounts.js'
 
 function memoryStorage(sessionId) {
@@ -46,13 +47,15 @@ describe('open activity screens', () => {
     expect(screen.queryByText('Good things happening in Hong Kong')).not.toBeInTheDocument()
     expect(screen.queryByText('FOOD SECURITY')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Open for applications' })).toBeInTheDocument()
-    expect(screen.getByText('5')).toBeInTheDocument()
-    expect(screen.getByText('Community pantry packing')).toBeInTheDocument()
+    expect(await screen.findByText('Community pantry packing')).toBeInTheDocument()
+    expect(screen.getByText('Sat, 24 Oct')).toBeInTheDocument()
+    expect(screen.getByText('09:00–12:00')).toBeInTheDocument()
+    expect(screen.getByText('4')).toBeInTheDocument()
     expect(screen.getByText('Grow a greener neighbourhood')).toBeInTheDocument()
     expect(screen.getByText('Tea & stories with seniors')).toBeInTheDocument()
     expect(screen.getByText('A cleaner coast, together')).toBeInTheDocument()
-    expect(screen.getByText('Little readers, big futures')).toBeInTheDocument()
-    expect(screen.getAllByText('Neighbourhood Collective')).toHaveLength(5)
+    expect(screen.queryByText('Little readers, big futures')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Neighbourhood Collective')).toHaveLength(4)
     expect(screen.queryByText('Vmatch')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add activity' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument()
@@ -90,12 +93,11 @@ describe('open activity screens', () => {
     expect(screen.getByText('Bring people together. Keep good growing.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add activity' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Your activities' })).toBeInTheDocument()
+    expect(await screen.findByText('Community pantry packing')).toBeInTheDocument()
     expect(screen.getByText('4')).toBeInTheDocument()
     expect(screen.queryByText('4 published')).not.toBeInTheDocument()
     expect(screen.getByText('3 Applicants')).toBeInTheDocument()
-    expect(screen.getByText('6 Applicants')).toBeInTheDocument()
-    expect(screen.getByText('4 Applicants')).toBeInTheDocument()
-    expect(screen.getByText('8 Applicants')).toBeInTheDocument()
+    expect(screen.getAllByText('0 Applicants')).toHaveLength(3)
     expect(screen.getAllByText('Review applications →')).toHaveLength(4)
     expect(screen.queryByText('Little readers, big futures')).not.toBeInTheDocument()
     expect(screen.queryByText('Vmatch')).not.toBeInTheDocument()
@@ -129,6 +131,93 @@ describe('open activity screens', () => {
 
   it('sends a signed-out person to volunteer sign-in', async () => {
     renderAt('/volunteer/activities')
-    expect(await screen.findByRole('heading', { name: /A little time/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /Sign in to find your next way to give back/i }),
+    ).toBeInTheDocument()
+  })
+
+  it('opens create activity and saves a new activity', async () => {
+    renderAt('/organisation/activities', 'coordinator-neighbourhood')
+    expect(await screen.findByRole('heading', { name: 'My activities' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Add activity' }))
+    expect(await screen.findByRole('heading', { name: 'Create an activity' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Activity title'), { target: { value: 'Weekend food drive' } })
+    fireEvent.change(screen.getByLabelText('Venue / address'), {
+      target: { value: 'Neighbourhood Hub, 125 Lai Chi Kok Road' },
+    })
+    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-11-15' } })
+    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-11-15' } })
+    fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '10:00' } })
+    fireEvent.change(screen.getByLabelText('End time'), { target: { value: '13:00' } })
+    fireEvent.change(screen.getByLabelText('Number of volunteers'), { target: { value: '8' } })
+    fireEvent.click(screen.getByText('Community pantry'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('heading', { name: 'Activity detail' })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Weekend food drive' })).toBeInTheDocument()
+    })
+    const coverImage = document.querySelector('.h-44.w-full.rounded-xl.object-cover')
+    expect(coverImage).toHaveAttribute('src', coverSrc('pantry'))
+    expect(screen.getByText('No applicants yet.')).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent(/\/organisation\/activities\//)
+  })
+
+  it('opens pantry activity detail with sample applicants', async () => {
+    renderAt('/organisation/activities/pantry-packing', 'coordinator-neighbourhood')
+    expect(await screen.findByRole('heading', { name: 'Activity detail' })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Community pantry packing' })).toBeInTheDocument()
+    })
+    expect(screen.getAllByRole('link', { name: 'Review' })).toHaveLength(3)
+    expect(screen.getByText('09:00 - 12:00')).toBeInTheDocument()
+  })
+
+  it('sends a volunteer away from create activity', async () => {
+    renderAt('/organisation/activities/new', 'volunteer-maya')
+    expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument()
+  })
+
+  it('sends a volunteer away from activity detail', async () => {
+    renderAt('/organisation/activities/pantry-packing', 'volunteer-maya')
+    expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument()
+  })
+
+  it('lets a volunteer apply to an open activity', async () => {
+    renderAt('/volunteer/activities/greener-neighbourhood', 'volunteer-maya')
+    expect(await screen.findByRole('heading', { name: 'Activity' })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Grow a greener neighbourhood' })).toBeInTheDocument()
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Applied' })).toBeDisabled()
+    })
+  })
+
+  it('lets a coordinator open an applicant profile', async () => {
+    renderAt('/organisation/activities/pantry-packing', 'coordinator-neighbourhood')
+    expect(await screen.findByRole('heading', { name: 'Activity detail' })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getAllByRole('link', { name: 'Review' })).toHaveLength(3)
+    })
+    fireEvent.click(screen.getAllByRole('link', { name: 'Review' })[0])
+    expect(await screen.findByRole('heading', { name: 'Applicant' })).toBeInTheDocument()
+    expect(screen.getByText('Maya Chan')).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/organisation/activities/pantry-packing/applicants/volunteer-maya',
+    )
+  })
+
+  it('sends a volunteer away from the applicant screen', async () => {
+    renderAt(
+      '/organisation/activities/pantry-packing/applicants/volunteer-maya',
+      'volunteer-maya',
+    )
+    expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument()
+  })
+
+  it('sends a coordinator away from the volunteer activity screen', async () => {
+    renderAt('/volunteer/activities/greener-neighbourhood', 'coordinator-neighbourhood')
+    expect(await screen.findByRole('heading', { name: 'Organization' })).toBeInTheDocument()
   })
 })

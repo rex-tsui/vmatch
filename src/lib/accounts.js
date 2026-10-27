@@ -1,3 +1,17 @@
+import { createLocalActivities } from './activities.js'
+import { createLocalApplications } from './applications.js'
+import {
+  CAUSES,
+  DISTRICTS,
+  idsToDotted,
+  LANGUAGES,
+  namesToIds,
+  normalizeIdList,
+  SKILLS,
+  TIMES_OF_DAY,
+  WEEKDAYS,
+} from './vocabulary.js'
+
 const ACCOUNTS_KEY = 'vmatch.accounts'
 const SESSION_KEY = 'vmatch.session'
 
@@ -27,9 +41,14 @@ const organisationProfile = {
     'We connect neighbours through food, greener spaces and everyday acts of care across Hong Kong.',
 }
 
-function blankPage(role) {
+function blankProfileLinks() {
   return {
-    memberSince: role === 'volunteer' ? new Date().getFullYear() : null,
+    causeIds: [],
+    districtIds: [],
+    skillIds: [],
+    languageIds: [],
+    weekdayIds: [],
+    timeOfDayIds: [],
     districts: '',
     causes: '',
     skills: '',
@@ -38,6 +57,13 @@ function blankPage(role) {
     timeOfDay: '',
     about: '',
     experience: '',
+  }
+}
+
+function blankPage(role) {
+  return {
+    memberSince: role === 'volunteer' ? new Date().getFullYear() : null,
+    ...blankProfileLinks(),
     yearFounded: '',
     organisationCauses: '',
     community: '',
@@ -65,10 +91,37 @@ export function dottedList(value) {
 }
 
 function hydrate(account) {
-  return {
+  const page = {
     ...blankPage(account.role),
     ...account,
   }
+  if (account.role === 'volunteer') {
+    page.causeIds = page.causeIds?.length
+      ? normalizeIdList(page.causeIds)
+      : namesToIds(listItems(page.causes), CAUSES)
+    page.districtIds = page.districtIds?.length
+      ? normalizeIdList(page.districtIds)
+      : namesToIds(listItems(page.districts), DISTRICTS)
+    page.skillIds = page.skillIds?.length
+      ? normalizeIdList(page.skillIds)
+      : namesToIds(listItems(page.skills), SKILLS)
+    page.languageIds = page.languageIds?.length
+      ? normalizeIdList(page.languageIds)
+      : namesToIds(listItems(page.languages), LANGUAGES)
+    page.weekdayIds = page.weekdayIds?.length
+      ? normalizeIdList(page.weekdayIds)
+      : namesToIds(listItems(page.days), WEEKDAYS)
+    page.timeOfDayIds = page.timeOfDayIds?.length
+      ? normalizeIdList(page.timeOfDayIds)
+      : namesToIds(listItems(page.timeOfDay), TIMES_OF_DAY)
+    page.causes = idsToDotted(page.causeIds, CAUSES)
+    page.districts = idsToDotted(page.districtIds, DISTRICTS)
+    page.skills = idsToDotted(page.skillIds, SKILLS)
+    page.languages = idsToDotted(page.languageIds, LANGUAGES)
+    page.days = idsToDotted(page.weekdayIds, WEEKDAYS)
+    page.timeOfDay = idsToDotted(page.timeOfDayIds, TIMES_OF_DAY)
+  }
+  return page
 }
 
 export function seedAccounts() {
@@ -112,8 +165,8 @@ export function activitiesPath(role) {
   return role === 'coordinator' ? '/organisation/activities' : '/volunteer/activities'
 }
 
-export function signInPath(role) {
-  return role === 'coordinator' ? '/coordinator/sign-in' : '/volunteer/sign-in'
+export function signInPath() {
+  return '/sign-in'
 }
 
 export function signUpPath(role) {
@@ -130,6 +183,12 @@ function toSession(account) {
     organisationName: page.organisationName,
     contactPerson: page.contactPerson,
     memberSince: page.memberSince,
+    causeIds: page.causeIds ?? [],
+    districtIds: page.districtIds ?? [],
+    skillIds: page.skillIds ?? [],
+    languageIds: page.languageIds ?? [],
+    weekdayIds: page.weekdayIds ?? [],
+    timeOfDayIds: page.timeOfDayIds ?? [],
     districts: page.districts,
     causes: page.causes,
     skills: page.skills,
@@ -154,14 +213,26 @@ export function validateProfileUpdate(input) {
   if (!fullName) {
     throw new Error('Enter your full name.')
   }
+  const causeIds = normalizeIdList(input.causeIds)
+  const districtIds = normalizeIdList(input.districtIds)
+  const skillIds = normalizeIdList(input.skillIds)
+  const languageIds = normalizeIdList(input.languageIds)
+  const weekdayIds = normalizeIdList(input.weekdayIds)
+  const timeOfDayIds = normalizeIdList(input.timeOfDayIds)
   return {
     fullName,
-    districts: dottedList(input.districts),
-    causes: dottedList(input.causes),
-    skills: dottedList(input.skills),
-    languages: dottedList(input.languages),
-    days: dottedList(input.days),
-    timeOfDay: dottedList(input.timeOfDay),
+    causeIds,
+    districtIds,
+    skillIds,
+    languageIds,
+    weekdayIds,
+    timeOfDayIds,
+    districts: idsToDotted(districtIds, DISTRICTS),
+    causes: idsToDotted(causeIds, CAUSES),
+    skills: idsToDotted(skillIds, SKILLS),
+    languages: idsToDotted(languageIds, LANGUAGES),
+    days: idsToDotted(weekdayIds, WEEKDAYS),
+    timeOfDay: idsToDotted(timeOfDayIds, TIMES_OF_DAY),
     about: input.about.trim(),
     experience: input.experience.trim(),
   }
@@ -306,5 +377,13 @@ export function createLocalAccounts(storage) {
       persist()
       return toSession(account)
     },
+    activities: (() => {
+      const resolveVolunteerProfile = (profileId) => {
+        const account = accounts.find((item) => item.id === profileId && item.role === 'volunteer')
+        return account ? toSession(account) : null
+      }
+      const applications = createLocalApplications(storage, resolveVolunteerProfile)
+      return createLocalActivities(storage, applications)
+    })(),
   }
 }
