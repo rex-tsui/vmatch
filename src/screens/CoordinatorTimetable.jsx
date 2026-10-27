@@ -6,7 +6,7 @@ import { PageTitle } from '../components/PageTitle.jsx'
 import { weekdays } from '../lib/timetable.js'
 import { createActivityStore } from '../lib/activityStore.js'
 import { createShiftAssignmentStore } from '../lib/shiftAssignments.js'
-import { dottedList } from '../lib/accounts.js'
+import { dottedList, listItems } from '../lib/accounts.js'
 import { useLocation, useNavigate } from 'react-router-dom'
 const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => {
   const hours = Math.floor(index / 2)
@@ -108,8 +108,6 @@ function Calendar({ activity, activities }) {
   const [saving, setSaving] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState('')
   const formActivity = activities.find((item) => item.id === formActivityId) ?? activity
-  const activityStartTime = normalizeTime(formActivity.startTime)
-  const activityEndTime = normalizeTime(formActivity.endTime)
   const firstActivityDate = formActivity.dateKey
   const lastActivityDate = formActivity.endDate || formActivity.dateKey
   const [savedAssignments, setSavedAssignments] = useState({
@@ -385,13 +383,6 @@ function Calendar({ activity, activities }) {
     }
     if (shiftEndTime <= shiftStartTime) {
       setFormError('End time must be after start time.')
-      return
-    }
-    if (
-      (activityStartTime && shiftStartTime < activityStartTime) ||
-      (activityEndTime && shiftEndTime > activityEndTime)
-    ) {
-      setFormError('Shift time must be within the activity time range.')
       return
     }
     if (shiftRepeats && (!repeatUntil || repeatUntil < shiftDate)) {
@@ -810,35 +801,6 @@ function Calendar({ activity, activities }) {
               })}
             </div>
           </div>
-          {visibleCalendarShifts.length ? (
-            <section aria-label="Assigned shifts for visible calendar dates" className="mt-4">
-              <h3 className="mb-2 text-sm font-semibold text-[#1F2937]">Assigned shifts</h3>
-              <ul className="flex flex-col gap-2">
-                {visibleCalendarShifts.map((shift) => (
-                  <li
-                    key={`${shift.id}-${shift.occurrenceDate}`}
-                    className="flex items-start justify-between gap-3 rounded-lg bg-[#F8F1EB] px-3 py-2"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium text-[#1F2937]">
-                        {shift.volunteer?.name ?? 'Volunteer'}
-                      </span>
-                      <span className="block text-xs text-[#6B7280]">
-                        {new Intl.DateTimeFormat('en', {
-                          weekday: 'short',
-                          month: 'short',
-                          day: 'numeric',
-                        }).format(new Date(`${shift.occurrenceDate}T12:00:00`))}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-sm font-semibold text-[#9A5B3C]">
-                      {shift.time}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
         </>
       )}
 
@@ -934,14 +896,12 @@ function Calendar({ activity, activities }) {
                 type="time"
                 required
                 step={1800}
-                min={activityStartTime || undefined}
-                max={activityEndTime || undefined}
                 value={shiftStartTime}
                 onChange={(event) => {
                   const nextStart = event.target.value
                   setShiftStartTime(nextStart)
                   if (shiftEndTime <= nextStart) {
-                    setShiftEndTime(defaultShiftEnd(nextStart, activityEndTime))
+                    setShiftEndTime(defaultShiftEnd(nextStart, ''))
                   }
                 }}
               />
@@ -950,8 +910,6 @@ function Calendar({ activity, activities }) {
                 type="time"
                 required
                 step={1800}
-                min={shiftStartTime || undefined}
-                max={activityEndTime || undefined}
                 value={shiftEndTime}
                 onChange={(event) => setShiftEndTime(event.target.value)}
               />
@@ -1105,7 +1063,7 @@ function Calendar({ activity, activities }) {
                 <li key={shift.id} className="rounded-xl bg-[#F3F4F6] p-3">
                   {shift.volunteer ? (
                     <h4 className="font-semibold text-[#1F2937]">
-                      {shift.volunteer.name} · {shift.volunteer.role}
+                      {shift.volunteer.name}
                     </h4>
                   ) : shift.volunteers?.length ? (
                     <h4 className="font-semibold text-[#1F2937]">
@@ -1446,28 +1404,46 @@ export function CoordinatorTimetable() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="volunteer-details-heading"
-              className="max-h-[90vh] w-full max-w-[402px] overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"
+              className="max-h-[90vh] w-full max-w-[402px] overflow-y-auto rounded-xl bg-white p-5 shadow-xl"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-4">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-20 shrink-0 items-center justify-center rounded-full bg-[#F8F1EB] text-xl font-semibold text-[#9A5B3C]"
+                  >
+                    {selectedVolunteer.name
+                      .split(' ')
+                      .map((namePart) => namePart[0])
+                      .join('')}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm text-[#6B7280]">Name</p>
                   <h3
                     id="volunteer-details-heading"
-                    className="text-xl font-semibold text-[#1F2937]"
+                    className="break-words text-[28px] leading-[34px] font-bold text-[#1F2937]"
                   >
                     {selectedVolunteer.name}
                   </h3>
-                  <p className="mt-1 text-sm text-[#6B7280]">{selectedVolunteer.role}</p>
+                    {selectedVolunteer.memberSince ? (
+                      <p className="text-sm text-[#0F766E]">
+                        Member since {selectedVolunteer.memberSince}
+                      </p>
+                    ) : (
+                      <p className="text-sm text-[#6B7280]">{selectedVolunteer.role}</p>
+                    )}
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedVolunteer(null)}
                   aria-label="Close volunteer details"
-                  className="rounded-full px-3 py-1 text-sm text-[#6B7280]"
+                  className="shrink-0 rounded-full px-3 py-1 text-sm text-[#6B7280]"
                 >
                   Close
                 </button>
               </div>
-              <dl className="mt-5 flex flex-col gap-4">
+              <section className="mt-5 flex flex-col gap-5 rounded-xl bg-[#F9FAFB] p-5 shadow-sm">
                 {[
                   ['Preferred districts', selectedVolunteer.districts],
                   ['Skills', selectedVolunteer.skills],
@@ -1478,14 +1454,29 @@ export function CoordinatorTimetable() {
                   ['About me', selectedVolunteer.about],
                   ['Volunteering experience', selectedVolunteer.experience],
                 ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-sm font-semibold text-[#1F2937]">{label}</dt>
-                    <dd className="mt-1 text-sm leading-5 text-[#6B7280]">
-                      {dottedList(value) || 'Not provided'}
-                    </dd>
+                  <div key={label} className="flex flex-col gap-1.5">
+                    <h4 className="text-lg leading-[22px] font-semibold text-[#1F2937]">
+                      {label}
+                    </h4>
+                    {label === 'Causes of interest' && listItems(value).length ? (
+                      <div className="flex flex-wrap gap-2">
+                        {listItems(value).map((cause) => (
+                          <span
+                            key={cause}
+                            className="rounded-full bg-[#F8F1EB] px-3 py-0.5 text-sm leading-5 text-[#9A5B3C]"
+                          >
+                            {cause}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-base leading-[22px] text-[#374151]">
+                        {dottedList(value) || 'Not provided'}
+                      </p>
+                    )}
                   </div>
                 ))}
-              </dl>
+              </section>
             </section>
           </div>
         ) : null}

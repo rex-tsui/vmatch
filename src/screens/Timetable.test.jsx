@@ -402,7 +402,6 @@ describe('timetable screens', () => {
     fireEvent.change(screen.getByLabelText('Volunteer'), { target: { value: 'theo-clarke' } })
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2025-05-18' } })
     fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '13:30' } })
-    expect(screen.getByLabelText('End time')).toHaveAttribute('min', '13:30')
     fireEvent.change(screen.getByLabelText('End time'), { target: { value: '15:30' } })
     fireEvent.click(screen.getByLabelText('Repeat weekly'))
     expect(screen.getByLabelText('Repeat until')).toHaveValue('2025-05-25')
@@ -437,7 +436,7 @@ describe('timetable screens', () => {
     )
   })
 
-  it('limits shift times to the selected activity time range', async () => {
+  it('does not constrain shift times to the selected activity time range', async () => {
     renderAt('/organisation/timetable', 'coordinator-neighbourhood')
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add shift' })).toBeEnabled())
@@ -447,10 +446,10 @@ describe('timetable screens', () => {
     const endTime = screen.getByLabelText('End time')
     expect(startTime).toHaveValue('09:00')
     expect(endTime).toHaveValue('10:00')
-    expect(startTime).toHaveAttribute('min', '09:00')
-    expect(startTime).toHaveAttribute('max', '17:00')
-    expect(endTime).toHaveAttribute('min', '09:00')
-    expect(endTime).toHaveAttribute('max', '17:00')
+    expect(startTime).not.toHaveAttribute('min')
+    expect(startTime).not.toHaveAttribute('max')
+    expect(endTime).not.toHaveAttribute('min')
+    expect(endTime).not.toHaveAttribute('max')
   })
 
   it('shows add-shift time fields when activity times include seconds', async () => {
@@ -467,13 +466,39 @@ describe('timetable screens', () => {
 
       expect(screen.getByLabelText('Start time')).toHaveValue('09:00')
       expect(screen.getByLabelText('End time')).toHaveValue('10:00')
-      expect(screen.getByLabelText('Start time')).toHaveAttribute('min', '09:00')
-      expect(screen.getByLabelText('Start time')).toHaveAttribute('max', '17:00')
-      expect(screen.getByLabelText('End time')).toHaveAttribute('max', '17:00')
+      expect(screen.getByLabelText('Start time')).not.toHaveAttribute('min')
+      expect(screen.getByLabelText('Start time')).not.toHaveAttribute('max')
+      expect(screen.getByLabelText('End time')).not.toHaveAttribute('min')
+      expect(screen.getByLabelText('End time')).not.toHaveAttribute('max')
     } finally {
       garden.startTime = originalTimes[0]
       garden.endTime = originalTimes[1]
     }
+  })
+
+  it('allows shift times outside the activity hours but requires the start to be earlier than the end', async () => {
+    renderAt('/organisation/timetable', 'coordinator-neighbourhood')
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add shift' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Add shift' }))
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2025-05-18' } })
+    fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '18:00' } })
+    fireEvent.change(screen.getByLabelText('End time'), { target: { value: '20:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save shift' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(
+      screen.getByRole('button', { name: 'Edit shift: Maya Patel, 6:00–8:00 PM' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add shift' }))
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2025-05-19' } })
+    fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '18:00' } })
+    fireEvent.change(screen.getByLabelText('End time'), { target: { value: '17:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save shift' }))
+
+    expect(screen.getByRole('dialog', { name: 'Add shift' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('End time must be after start time.')
   })
 
   it('shows all shifts for a date when a coordinator opens a shift marker', async () => {
@@ -558,6 +583,46 @@ describe('timetable screens', () => {
     )
     expect(window.localStorage.getItem('vmatch.coordinator-shift-assignments')).toContain(
       '"remarks":"Bring gloves and water"',
+    )
+  })
+
+  it('allows editing a shift to times outside the activity hours', async () => {
+    window.localStorage.setItem(
+      'vmatch.coordinator-shift-assignments',
+      JSON.stringify([
+        {
+          id: 'shift-local-hours',
+          user_id: 'coordinator-neighbourhood',
+          activityId: 'garden-18',
+          date: '2025-05-18',
+          volunteerId: 'maya-patel',
+          startTime: '09:00',
+          endTime: '10:00',
+          time: '9:00–10:00 AM',
+          repeatUntil: null,
+          remarks: '',
+        },
+      ]),
+    )
+    renderAt('/organisation/timetable', 'coordinator-neighbourhood')
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add shift' })).toBeEnabled())
+    fireEvent.click(
+      (await screen.findAllByRole('button', {
+        name: 'Edit shift: Maya Patel, 9:00–10:00 AM',
+      }))[0],
+    )
+    fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '18:00' } })
+    fireEvent.change(screen.getByLabelText('End time'), { target: { value: '20:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    )
+    expect(window.localStorage.getItem('vmatch.coordinator-shift-assignments')).toContain(
+      '"startTime":"18:00","endTime":"20:00"',
     )
   })
 
