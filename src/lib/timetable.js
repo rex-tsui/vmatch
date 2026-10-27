@@ -1,46 +1,3 @@
-export const volunteerShifts = [
-  {
-    id: 'garden-18',
-    day: '18',
-    month: 'MAY',
-    cause: 'ENVIRONMENT',
-    title: 'Community garden morning',
-    organisation: 'Green Block Collective',
-    place: 'Clissold Community Garden',
-    when: 'Sun, 18 May · 09:00–12:00',
-  },
-  {
-    id: 'reading-24',
-    day: '24',
-    month: 'MAY',
-    cause: 'EDUCATION',
-    title: 'Saturday reading club',
-    organisation: 'Bright Futures',
-    place: 'Dalston Library',
-    when: 'Sat, 24 May · 10:30–12:00',
-  },
-  {
-    id: 'food-bank-02',
-    day: '02',
-    month: 'JUN',
-    cause: 'FOOD SECURITY',
-    title: 'Food bank evening shift',
-    organisation: 'The Shared Table',
-    place: 'Camden Community Hall',
-    when: 'Mon, 2 Jun · 17:30–20:00',
-  },
-]
-
-export const volunteerAssignedDays = [18, 24]
-
-export const may2025Weeks = [
-  [null, null, null, 1, 2, 3, 4],
-  [5, 6, 7, 8, 9, 10, 11],
-  [12, 13, 14, 15, 16, 17, 18],
-  [19, 20, 21, 22, 23, 24, 25],
-  [26, 27, 28, 29, 30, 31, null],
-]
-
 export const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 export const coordinatorWeek = [
@@ -53,38 +10,44 @@ export const coordinatorWeek = [
   { label: 'Sun', date: '18', time: '09:00' },
 ]
 
-export const coordinatorShifts = [
+export const sampleVolunteerProfiles = [
   {
-    id: 'garden-18',
-    day: '18',
-    month: 'MAY',
-    cause: 'ENVIRONMENT',
-    title: 'Community garden morning',
-    volunteer: 'Maya Patel',
-    role: 'General volunteer',
-    when: 'Sun, 18 May · 09:00–12:00',
-    people: '8 of 12 people',
+    id: 'maya-patel',
+    name: 'Maya Patel',
+    role: 'Volunteer',
+    districts: 'Sham Shui Po · Kowloon City',
+    skills: 'Food preparation',
+    languages: 'Cantonese · English',
+    causes: 'Food security · Environment',
+    days: 'Saturday · Sunday',
+    timeOfDay: 'Morning',
+    about: 'I enjoy bringing people together over food and helping our neighbourhood thrive.',
+    experience: 'Two years supporting community food drives and neighbourhood clean-ups.',
   },
   {
-    id: 'cleanup-22',
-    day: '22',
-    month: 'MAY',
-    cause: 'ENVIRONMENT',
-    title: 'Park clean-up afternoon',
-    volunteer: 'Theo Clarke',
-    role: 'Garden lead',
-    when: 'Thu, 22 May · 13:00–16:00',
-    people: '14 of 20 people',
+    id: 'theo-clarke',
+    name: 'Theo Clarke',
+    role: 'Volunteer',
+    districts: 'Kowloon City',
+    skills: 'Gardening · First aid',
+    languages: 'English',
+    causes: 'Environment',
+    days: 'Saturday',
+    timeOfDay: 'Afternoon',
+    about: 'I like helping create welcoming green spaces in the community.',
+    experience: 'One year volunteering at community gardens.',
   },
   {
-    id: 'workshop-30',
-    day: '30',
-    month: 'MAY',
-    cause: 'ENVIRONMENT',
-    title: 'Seedling workshop',
-    volunteer: 'Aisha Khan',
-    role: 'General volunteer',
-    when: 'Fri, 30 May · 10:00–12:00',
-    people: '6 of 8 people',
+    id: 'aisha-khan',
+    name: 'Aisha Khan',
+    role: 'Volunteer',
+    districts: 'Sham Shui Po · Sai Kung',
+    skills: 'Cooking · Event support',
+    languages: 'Cantonese · Urdu · English',
+    causes: 'Food security',
+    days: 'Sunday',
+    timeOfDay: 'Morning · Afternoon',
+    about: 'I enjoy cooking and supporting local families.',
+    experience: 'Helped prepare meals at monthly community events.',
   },
 ]
