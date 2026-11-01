@@ -1,5 +1,17 @@
 import { normalizeApplicationDates } from './applicationDates.js'
 
+function dateTimestamp(date, time = '00:00') {
+  return `${date}T${time}:00.000Z`
+}
+
+function timestampDate(value) {
+  return value ? String(value).slice(0, 10) : ''
+}
+
+function timestampTime(value) {
+  return value ? String(value).slice(11, 16) : null
+}
+
 function mapApplicantProfileJson(data) {
   if (!data) return null
   return {
@@ -47,7 +59,9 @@ export function createSupabaseApplications(client) {
     async listForActivity(activityId) {
       const { data, error } = await client
         .from('application')
-        .select('profile_id, application_date, start_time, end_time, joining, profile(full_name)')
+        .select(
+          'profile_id, application_date, prefered_start_time, prefered_end_time, profile(full_name)',
+        )
         .eq('activity_id', activityId)
       if (error) {
         throw new Error('Applications could not be loaded.')
@@ -62,10 +76,10 @@ export function createSupabaseApplications(client) {
         }
         if (row.application_date) {
           applicant.availability.push({
-            date: row.application_date,
-            startTime: row.start_time,
-            endTime: row.end_time,
-            joining: row.joining,
+            date: timestampDate(row.application_date),
+            startTime: timestampTime(row.prefered_start_time),
+            endTime: timestampTime(row.prefered_end_time),
+            joining: true,
           })
         }
         applicants.set(row.profile_id, applicant)
@@ -95,24 +109,25 @@ export function createSupabaseApplications(client) {
       const user = await requireVolunteer()
       const dates = normalizeApplicationDates(dateChoices)
       const { error } = await client.from('application').upsert(
-        dates.map((choice) => ({
-          activity_id: activityId,
-          profile_id: user.id,
-          application_date: choice.date,
-          start_time: choice.startTime,
-          end_time: choice.endTime,
-          joining: choice.joining,
-        })),
+        dates
+          .filter((choice) => choice.joining)
+          .map((choice) => ({
+            activity_id: activityId,
+            profile_id: user.id,
+            application_date: dateTimestamp(choice.date),
+            prefered_start_time: dateTimestamp(choice.date, choice.startTime),
+            prefered_end_time: dateTimestamp(choice.date, choice.endTime),
+          })),
         {
           onConflict: 'activity_id,profile_id,application_date',
           ignoreDuplicates: true,
         },
       )
       if (error) {
-        if (error.code === '23505') {
-          return
-        }
-        throw new Error('Application could not be saved.')
+        const reason = error.message || error.details || error.code
+        throw new Error(
+          reason ? `Application could not be saved: ${reason}` : 'Application could not be saved.',
+        )
       }
     },
     async getApplicantProfile(activityId, profileId) {
@@ -127,7 +142,7 @@ export function createSupabaseApplications(client) {
       if (!profile) return null
       const { data: applications, error: applicationsError } = await client
         .from('application')
-        .select('application_date, start_time, end_time, joining')
+        .select('application_date, prefered_start_time, prefered_end_time')
         .eq('activity_id', activityId)
         .eq('profile_id', profileId)
         .order('application_date', { ascending: true })
@@ -137,10 +152,10 @@ export function createSupabaseApplications(client) {
       return {
         ...profile,
         availability: (applications ?? []).map((row) => ({
-          date: row.application_date,
-          startTime: row.start_time,
-          endTime: row.end_time,
-          joining: row.joining,
+          date: timestampDate(row.application_date),
+          startTime: timestampTime(row.prefered_start_time),
+          endTime: timestampTime(row.prefered_end_time),
+          joining: true,
         })),
       }
     },

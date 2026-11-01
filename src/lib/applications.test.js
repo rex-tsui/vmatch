@@ -87,18 +87,9 @@ describe('date-specific applications', () => {
         {
           activity_id: 'activity-id',
           profile_id: 'volunteer-id',
-          application_date: '2026-11-15',
-          start_time: '09:00',
-          end_time: '12:00',
-          joining: true,
-        },
-        {
-          activity_id: 'activity-id',
-          profile_id: 'volunteer-id',
-          application_date: '2026-11-16',
-          start_time: null,
-          end_time: null,
-          joining: false,
+          application_date: '2026-11-15T00:00:00.000Z',
+          prefered_start_time: '2026-11-15T09:00:00.000Z',
+          prefered_end_time: '2026-11-15T12:00:00.000Z',
         },
       ],
       {
@@ -122,5 +113,28 @@ describe('date-specific applications', () => {
       ]),
     ).rejects.toThrow('End time must be after start time.')
     expect(storage.getItem('vmatch.applications')).toBeNull()
+  })
+
+  it('surfaces the Supabase error when an application cannot be saved', async () => {
+    const query = {
+      eq: vi.fn().mockReturnThis(),
+      single: vi.fn().mockResolvedValue({ data: { profile_role: 'volunteer' }, error: null }),
+    }
+    const client = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'volunteer-id' } } }) },
+      from: vi.fn((table) =>
+        table === 'profile'
+          ? { select: vi.fn(() => query) }
+          : { upsert: vi.fn().mockResolvedValue({
+              error: { code: '42P10', message: 'no unique or exclusion constraint matches ON CONFLICT' },
+            }) },
+      ),
+    }
+
+    await expect(
+      createSupabaseApplications(client).apply('activity-id', null, dateChoices),
+    ).rejects.toThrow(
+      'Application could not be saved: no unique or exclusion constraint matches ON CONFLICT',
+    )
   })
 })

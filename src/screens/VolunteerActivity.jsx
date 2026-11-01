@@ -1,5 +1,19 @@
 import { ArrowLeft } from 'lucide-react'
-import { eachDayOfInterval, format, parseISO } from 'date-fns'
+import {
+  addDays,
+  addMonths,
+  eachDayOfInterval,
+  endOfMonth,
+  format,
+  getDay,
+  getDaysInMonth,
+  isAfter,
+  isBefore,
+  isWithinInterval,
+  parseISO,
+  startOfMonth,
+  subMonths,
+} from 'date-fns'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.js'
@@ -16,6 +30,8 @@ export function VolunteerActivity() {
   const [pending, setPending] = useState(false)
   const [showApplyDialog, setShowApplyDialog] = useState(false)
   const [dateChoices, setDateChoices] = useState([])
+  const [visibleMonth, setVisibleMonth] = useState(null)
+  const [focusedDate, setFocusedDate] = useState('')
 
   useEffect(() => {
     let active = true
@@ -56,9 +72,11 @@ export function VolunteerActivity() {
         date: format(date, 'yyyy-MM-dd'),
         startTime: formatTimeValue(activity.startTime),
         endTime: formatTimeValue(activity.endTime),
-        joining: true,
+        joining: false,
       })),
     )
+    setVisibleMonth(startOfMonth(start))
+    setFocusedDate('')
     setShowApplyDialog(true)
   }
 
@@ -77,15 +95,13 @@ export function VolunteerActivity() {
       if (!dateChoices.some((choice) => choice.joining)) {
         throw new Error('Choose at least one date to join.')
       }
-      for (const choice of dateChoices) {
-        if (
-          choice.joining &&
-          (!choice.startTime || !choice.endTime || choice.endTime <= choice.startTime)
-        ) {
+      const selectedDates = dateChoices.filter((choice) => choice.joining)
+      for (const choice of selectedDates) {
+        if (!choice.startTime || !choice.endTime || choice.endTime <= choice.startTime) {
           throw new Error('Choose a valid start and end time for each date you are joining.')
         }
       }
-      await activitiesApi.apply(activityId, session, dateChoices)
+      await activitiesApi.apply(activityId, session, selectedDates)
       setApplied(true)
       setShowApplyDialog(false)
     } catch (caught) {
@@ -96,6 +112,53 @@ export function VolunteerActivity() {
   }
 
   const photo = activity?.photo ?? null
+  const activityStart = activity
+    ? parseISO(String(activity.startDate).slice(0, 10))
+    : null
+  const activityEnd = activity
+    ? parseISO(String(activity.endDate || activity.startDate).slice(0, 10))
+    : null
+  const focusedChoice = dateChoices.find(
+    (choice) => choice.date === focusedDate && choice.joining,
+  )
+  const previousMonthDisabled =
+    !visibleMonth ||
+    !activityStart ||
+    isBefore(endOfMonth(subMonths(visibleMonth, 1)), activityStart)
+  const nextMonthDisabled =
+    !visibleMonth ||
+    !activityEnd ||
+    isAfter(startOfMonth(addMonths(visibleMonth, 1)), activityEnd)
+  const calendarOffset = visibleMonth ? getDay(startOfMonth(visibleMonth)) : 0
+  const calendarSlots = visibleMonth
+    ? Array.from(
+        { length: calendarOffset + getDaysInMonth(visibleMonth) },
+        (_, index) =>
+          index < calendarOffset
+            ? null
+            : addDays(startOfMonth(visibleMonth), index - calendarOffset),
+      )
+    : []
+
+  function toggleDate(date) {
+    const dateKey = format(date, 'yyyy-MM-dd')
+    const choice = dateChoices.find((item) => item.date === dateKey)
+    if (!choice || pending) return
+    if (choice.joining) {
+      setFocusedDate(dateKey)
+      return
+    }
+    updateDateChoice(dateKey, { joining: true })
+    setFocusedDate(dateKey)
+    setError('')
+  }
+
+  function removeFocusedDate() {
+    if (!focusedChoice) return
+    updateDateChoice(focusedChoice.date, { joining: false })
+    setFocusedDate('')
+    setError('')
+  }
 
   return (
     <>
@@ -165,58 +228,122 @@ export function VolunteerActivity() {
               <h2 id="apply-dialog-title" className="font-display text-xl font-bold text-[#1F2937]">
                 Apply to this activity
               </h2>
-              <p className="mt-1 text-sm text-[#6B7280]">Choose when you can join.</p>
+              <p className="mt-1 text-sm text-[#6B7280]">Choose the dates you can join.</p>
             </div>
             <form className="flex flex-col gap-4" onSubmit={onApply}>
-              {dateChoices.map((choice) => {
-                const dateLabel = format(parseISO(choice.date), 'EEEE, d MMM yyyy')
-                return (
-                  <section key={choice.date} className="flex flex-col gap-3 rounded-xl bg-[#F9FAFB] p-3.5">
-                    <h3 className="font-semibold text-[#1F2937]">{dateLabel}</h3>
-                    <label className="form-control gap-1 text-sm font-medium text-[#374151]">
-                      Start time
-                      <input
-                        type="time"
-                        className="input input-bordered w-full bg-white"
-                        aria-label={`${dateLabel} start time`}
-                        value={choice.startTime ?? ''}
-                        disabled={!choice.joining || pending}
-                        required={choice.joining}
-                        onChange={(event) =>
-                          updateDateChoice(choice.date, { startTime: event.target.value })
-                        }
-                      />
-                    </label>
-                    <label className="form-control gap-1 text-sm font-medium text-[#374151]">
-                      End time
-                      <input
-                        type="time"
-                        className="input input-bordered w-full bg-white"
-                        aria-label={`${dateLabel} end time`}
-                        value={choice.endTime ?? ''}
-                        disabled={!choice.joining || pending}
-                        required={choice.joining}
-                        onChange={(event) =>
-                          updateDateChoice(choice.date, { endTime: event.target.value })
-                        }
-                      />
-                    </label>
-                    <label className="flex items-center gap-2 text-sm text-[#374151]">
-                      <input
-                        type="checkbox"
-                        className="checkbox checkbox-primary"
-                        aria-label={`Not joining ${dateLabel}`}
-                        checked={!choice.joining}
-                        disabled={pending}
-                        onChange={(event) =>
-                          updateDateChoice(choice.date, { joining: !event.target.checked })
-                        }
-                      />
-                      Not joining
-                    </label>
-                  </section>
-                )
-              })}
+              <section className="flex flex-col gap-3 rounded-xl bg-[#F9FAFB] p-3.5" aria-label="Select activity dates">
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    aria-label="Previous month"
+                    disabled={previousMonthDisabled || pending}
+                    onClick={() => setVisibleMonth((month) => subMonths(month, 1))}
+                  >
+                    ‹
+                  </button>
+                  <h3 className="font-semibold text-[#1F2937]">
+                    {visibleMonth ? format(visibleMonth, 'MMMM yyyy') : ''}
+                  </h3>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    aria-label="Next month"
+                    disabled={nextMonthDisabled || pending}
+                    onClick={() => setVisibleMonth((month) => addMonths(month, 1))}
+                  >
+                    ›
+                  </button>
+                </div>
+                <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-[#6B7280]">
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+                    <span key={day} aria-hidden="true">{day}</span>
+                  ))}
+                </div>
+                <div className="grid grid-cols-7 gap-1 text-center">
+                  {calendarSlots.map((date, index) => {
+                    if (!date) {
+                      return <span key={`empty-${index}`} aria-hidden="true" />
+                    }
+                    const dateKey = format(date, 'yyyy-MM-dd')
+                    const available =
+                      activityStart &&
+                      activityEnd &&
+                      isWithinInterval(date, { start: activityStart, end: activityEnd })
+                    const selected = dateChoices.some(
+                      (choice) => choice.date === dateKey && choice.joining,
+                    )
+                    const focused = focusedDate === dateKey
+                    const dateLabel = format(date, 'EEEE, d MMM yyyy')
+                    return (
+                      <button
+                        key={dateKey}
+                        type="button"
+                        className={`btn btn-sm aspect-square min-h-0 p-0 ${
+                          selected
+                            ? 'bg-[#0F766E] text-white'
+                            : 'border-0 bg-white text-[#374151]'
+                        } ${focused ? 'ring-2 ring-[#115E59] ring-offset-1' : ''}`}
+                        aria-label={dateLabel}
+                        aria-pressed={selected}
+                        disabled={!available || pending}
+                        onClick={() => toggleDate(date)}
+                      >
+                        {format(date, 'd')}
+                      </button>
+                    )
+                  })}
+                </div>
+                <p className="text-center text-xs text-[#6B7280]">
+                  {dateChoices.filter((choice) => choice.joining).length} date
+                  {dateChoices.filter((choice) => choice.joining).length === 1 ? '' : 's'} selected
+                </p>
+              </section>
+              {focusedChoice ? (
+                <section className="flex flex-col gap-3 rounded-xl bg-[#F9FAFB] p-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-semibold text-[#1F2937]">
+                      {format(parseISO(focusedChoice.date), 'EEEE, d MMM yyyy')}
+                    </h3>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm text-red-600"
+                      disabled={pending}
+                      onClick={removeFocusedDate}
+                    >
+                      Remove date
+                    </button>
+                  </div>
+                  <label className="form-control gap-1 text-sm font-medium text-[#374151]">
+                    Preferred Start time
+                    <input
+                      type="time"
+                      className="input input-bordered w-full bg-white"
+                      aria-label={`${format(parseISO(focusedChoice.date), 'EEEE, d MMM yyyy')} Preferred Start time`}
+                      value={focusedChoice.startTime ?? ''}
+                      disabled={pending}
+                      required
+                      onChange={(event) =>
+                        updateDateChoice(focusedChoice.date, { startTime: event.target.value })
+                      }
+                    />
+                  </label>
+                  <label className="form-control gap-1 text-sm font-medium text-[#374151]">
+                    Preferred End time
+                    <input
+                      type="time"
+                      className="input input-bordered w-full bg-white"
+                      aria-label={`${format(parseISO(focusedChoice.date), 'EEEE, d MMM yyyy')} Preferred End time`}
+                      value={focusedChoice.endTime ?? ''}
+                      disabled={pending}
+                      required
+                      onChange={(event) =>
+                        updateDateChoice(focusedChoice.date, { endTime: event.target.value })
+                      }
+                    />
+                  </label>
+                </section>
+              ) : null}
               {error ? <p className="text-sm text-red-600">{error}</p> : null}
               <div className="flex gap-3">
                 <button
