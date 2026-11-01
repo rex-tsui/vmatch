@@ -16,6 +16,9 @@ import { Applicant } from './screens/Applicant.jsx'
 import { VolunteerActivities } from './screens/VolunteerActivities.jsx'
 import { VolunteerActivity } from './screens/VolunteerActivity.jsx'
 import { VolunteerProfile } from './screens/VolunteerProfile.jsx'
+import { FeedbackFlow, VolunteerFeedback } from './screens/VolunteerFeedback.jsx'
+import { FeedbackReview } from './screens/FeedbackReview.jsx'
+import { CoordinatorFeedback } from './screens/CoordinatorFeedback.jsx'
 import { VolunteerTimetable } from './screens/VolunteerTimetable.jsx'
 import { AuthLayout } from './screens/auth/AuthLayout.jsx'
 import { SignInPage } from './screens/auth/SignInPage.jsx'
@@ -53,6 +56,10 @@ export function AppRoutes() {
       >
         <Route path="/volunteer/activities" element={<VolunteerActivities />} />
         <Route path="/volunteer/activities/:activityId" element={<VolunteerActivity />} />
+        <Route path="/volunteer/activities/:activityId/feedback" element={<FeedbackFlow />}>
+          <Route index element={<VolunteerFeedback />} />
+          <Route path="review" element={<FeedbackReview />} />
+        </Route>
         <Route path="/volunteer/profile" element={<VolunteerProfile />} />
         <Route path="/volunteer/profile/edit" element={<EditProfile />} />
         <Route path="/volunteer/timetable" element={<VolunteerTimetable />} />
@@ -75,6 +82,7 @@ export function AppRoutes() {
         <Route path="/organisation" element={<OrganisationHome />} />
         <Route path="/organisation/edit" element={<EditOrganisation />} />
         <Route path="/organisation/activities" element={<CoordinatorActivities />} />
+        <Route path="/organisation/feedback" element={<CoordinatorFeedback />} />
         <Route path="/organisation/activities/new" element={<CreateActivity />} />
         <Route path="/organisation/activities/:activityId" element={<ActivityDetail />} />
         <Route
