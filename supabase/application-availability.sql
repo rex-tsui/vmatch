@@ -55,3 +55,9 @@ ALTER TABLE public.application
 ALTER TABLE public.application
     ADD CONSTRAINT application_activity_profile_date_key
     UNIQUE (activity_id, profile_id, application_date);
+
+ALTER TABLE public.application
+    DROP CONSTRAINT IF EXISTS application_status_check;
+
+ALTER TABLE public.application
+    DROP COLUMN IF EXISTS status;

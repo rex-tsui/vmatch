@@ -188,6 +188,7 @@ describe('open activity screens', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Grow a greener neighbourhood' })).toBeInTheDocument()
     })
+    expect(await screen.findByText('No applications yet.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
     expect(screen.getByRole('dialog', { name: 'Apply to this activity' })).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
@@ -213,6 +214,8 @@ describe('open activity screens', () => {
       expect(screen.getByRole('button', { name: 'Applied' })).toBeDisabled()
     })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(await screen.findAllByText('Sun, 25 Oct 2026')).not.toHaveLength(0)
+    expect(screen.getByText('applied')).toBeInTheDocument()
   })
 
   it('lets a coordinator open an applicant profile', async () => {

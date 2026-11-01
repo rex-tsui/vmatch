@@ -91,6 +91,31 @@ export function createSupabaseApplications(client) {
         ),
       }))
     },
+    async listForVolunteer(activityId, profileId) {
+      if (!profileId) return []
+      const { data, error } = await client
+        .from('application')
+        .select('application_id, application_date, prefered_start_time, prefered_end_time')
+        .eq('activity_id', activityId)
+        .eq('profile_id', profileId)
+        .order('application_date', { ascending: true })
+      if (error) {
+        throw new Error('Your applications could not be loaded.')
+      }
+
+      const byDate = new Map()
+      for (const row of data ?? []) {
+        const date = timestampDate(row.application_date)
+        if (!date) continue
+        byDate.set(date, {
+          id: row.application_id,
+          date,
+          startTime: timestampTime(row.prefered_start_time),
+          endTime: timestampTime(row.prefered_end_time),
+        })
+      }
+      return [...byDate.values()]
+    },
     async hasApplied(activityId, profileId) {
       if (!profileId) return false
       const { data, error } = await client

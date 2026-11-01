@@ -26,6 +26,8 @@ export function VolunteerActivity() {
   const { session, activities: activitiesApi } = useAuth()
   const [activity, setActivity] = useState(null)
   const [applied, setApplied] = useState(false)
+  const [myApplications, setMyApplications] = useState(null)
+  const [applicationsError, setApplicationsError] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [showApplyDialog, setShowApplyDialog] = useState(false)
@@ -58,6 +60,21 @@ export function VolunteerActivity() {
     void Promise.resolve(activitiesApi.hasApplied(activityId, session.id)).then((value) => {
       if (active) setApplied(value)
     })
+    return () => {
+      active = false
+    }
+  }, [activitiesApi, activityId, session?.id])
+
+  useEffect(() => {
+    if (!session?.id || !activitiesApi?.listMyApplications) return undefined
+    let active = true
+    void Promise.resolve(activitiesApi.listMyApplications(activityId, session.id))
+      .then((rows) => {
+        if (active) setMyApplications(rows)
+      })
+      .catch((caught) => {
+        if (active) setApplicationsError(caught.message)
+      })
     return () => {
       active = false
     }
@@ -103,6 +120,10 @@ export function VolunteerActivity() {
       }
       await activitiesApi.apply(activityId, session, selectedDates)
       setApplied(true)
+      if (activitiesApi?.listMyApplications) {
+        const rows = await activitiesApi.listMyApplications(activityId, session?.id)
+        setMyApplications(rows)
+      }
       setShowApplyDialog(false)
     } catch (caught) {
       setError(caught.message)
@@ -203,6 +224,41 @@ export function VolunteerActivity() {
               <div>
                 <SectionHeading>Volunteer duties &amp; requirements</SectionHeading>
                 <p className="mt-1.5 text-sm leading-5 text-[#374151]">{activity.description}</p>
+              </div>
+              <div>
+                <SectionHeading>My applications</SectionHeading>
+                {myApplications === null && !applicationsError ? (
+                  <p className="mt-1.5 text-sm text-[#6B7280]">Loading applications…</p>
+                ) : applicationsError ? (
+                  <p role="alert" className="mt-1.5 text-sm text-red-600">
+                    {applicationsError}
+                  </p>
+                ) : myApplications.length ? (
+                  <div className="mt-2 flex flex-col gap-2">
+                    {myApplications.map((application) => (
+                      <article
+                        key={application.id ?? application.date}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-[#F9FAFB] p-3"
+                      >
+                        <div>
+                          <p className="text-sm font-semibold text-[#1F2937]">
+                            {format(parseISO(application.date), 'EEE, d MMM yyyy')}
+                          </p>
+                          <p className="text-sm text-[#6B7280]">
+                            {application.startTime && application.endTime
+                              ? `${formatTimeValue(application.startTime)}–${formatTimeValue(application.endTime)}`
+                              : 'Time not set'}
+                          </p>
+                        </div>
+                        <span className="badge border-0 bg-[#DBEAFE] text-[#1D4ED8]">
+                          applied
+                        </span>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-1.5 text-sm text-[#6B7280]">No applications yet.</p>
+                )}
               </div>
               <div>
                 <SectionHeading>Volunteer places</SectionHeading>

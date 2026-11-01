@@ -96,6 +96,22 @@ export function createLocalApplications(storage, resolveVolunteerProfile) {
         ),
       }))
     },
+    async listForVolunteer(activityId, profileId) {
+      if (!profileId) return []
+      const byDate = new Map()
+      for (const row of allApplications(storage)) {
+        if (row.activityId !== activityId || row.profileId !== profileId || !row.applicationDate) {
+          continue
+        }
+        byDate.set(row.applicationDate, {
+          id: row.applicationId,
+          date: row.applicationDate,
+          startTime: row.startTime ?? null,
+          endTime: row.endTime ?? null,
+        })
+      }
+      return [...byDate.values()].sort((left, right) => left.date.localeCompare(right.date))
+    },
     async hasApplied(activityId, profileId) {
       if (!profileId) return false
       return allApplications(storage).some(
@@ -114,15 +130,17 @@ export function createLocalApplications(storage, resolveVolunteerProfile) {
       const extra = readExtra(storage)
       const applicationPrefix = `local-${Date.now()}`
       extra.push(
-        ...dates.map((choice, index) => ({
-          applicationId: `${applicationPrefix}-${index}`,
-          activityId,
-          profileId,
-          applicationDate: choice.date,
-          startTime: choice.startTime,
-          endTime: choice.endTime,
-          joining: choice.joining,
-        })),
+        ...dates
+          .filter((choice) => choice.joining)
+          .map((choice, index) => ({
+            applicationId: `${applicationPrefix}-${index}`,
+            activityId,
+            profileId,
+            applicationDate: choice.date,
+            startTime: choice.startTime,
+            endTime: choice.endTime,
+            joining: true,
+          })),
       )
       writeExtra(storage, extra)
     },

@@ -36,14 +36,6 @@ describe('date-specific applications', () => {
         endTime: '12:00',
         joining: true,
       }),
-      expect.objectContaining({
-        activityId: 'greener-neighbourhood',
-        profileId: session.id,
-        applicationDate: '2026-11-16',
-        startTime: null,
-        endTime: null,
-        joining: false,
-      }),
     ])
     expect((await accounts.activities.getById('greener-neighbourhood')).applicants).toBe(1)
     expect(await accounts.activities.listApplicants('greener-neighbourhood')).toEqual([
@@ -51,7 +43,6 @@ describe('date-specific applications', () => {
         profileId: session.id,
         availability: [
           { date: '2026-11-15', startTime: '09:00', endTime: '12:00', joining: true },
-          { date: '2026-11-16', startTime: null, endTime: null, joining: false },
         ],
       }),
     ])
@@ -60,7 +51,13 @@ describe('date-specific applications', () => {
         .availability,
     ).toEqual([
       { date: '2026-11-15', startTime: '09:00', endTime: '12:00', joining: true },
-      { date: '2026-11-16', startTime: null, endTime: null, joining: false },
+    ])
+    expect(await accounts.activities.listMyApplications('greener-neighbourhood', session.id)).toEqual([
+      expect.objectContaining({
+        date: '2026-11-15',
+        startTime: '09:00',
+        endTime: '12:00',
+      }),
     ])
   })
 
@@ -136,5 +133,40 @@ describe('date-specific applications', () => {
     ).rejects.toThrow(
       'Application could not be saved: no unique or exclusion constraint matches ON CONFLICT',
     )
+  })
+
+  it('loads the signed-in volunteer application cards for an activity', async () => {
+    const query = {
+      eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockResolvedValue({
+        data: [
+          {
+            application_id: 'application-1',
+            application_date: '2026-11-15T00:00:00.000Z',
+            prefered_start_time: '2026-11-15T09:00:00.000Z',
+            prefered_end_time: '2026-11-15T12:00:00.000Z',
+          },
+        ],
+        error: null,
+      }),
+    }
+    const client = {
+      from: vi.fn(() => ({
+        select: vi.fn(() => query),
+      })),
+    }
+
+    await expect(
+      createSupabaseApplications(client).listForVolunteer('activity-id', 'volunteer-id'),
+    ).resolves.toEqual([
+      {
+        id: 'application-1',
+        date: '2026-11-15',
+        startTime: '09:00',
+        endTime: '12:00',
+      },
+    ])
+    expect(query.eq).toHaveBeenNthCalledWith(1, 'activity_id', 'activity-id')
+    expect(query.eq).toHaveBeenNthCalledWith(2, 'profile_id', 'volunteer-id')
   })
 })
