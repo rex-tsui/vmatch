@@ -189,9 +189,26 @@ describe('open activity screens', () => {
       expect(screen.getByRole('heading', { name: 'Grow a greener neighbourhood' })).toBeInTheDocument()
     })
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(screen.getByRole('dialog', { name: 'Apply to this activity' })).toBeInTheDocument()
+    const notJoining = screen.getByRole('checkbox', {
+      name: 'Not joining Sunday, 25 Oct 2026',
+    })
+    expect(screen.getByLabelText('Sunday, 25 Oct 2026 start time')).toHaveValue('09:30')
+    fireEvent.click(notJoining)
+    fireEvent.click(screen.getByRole('button', { name: 'Submit application' }))
+    expect(await screen.findByText('Choose at least one date to join.')).toBeInTheDocument()
+    fireEvent.click(notJoining)
+    fireEvent.change(screen.getByLabelText('Sunday, 25 Oct 2026 start time'), {
+      target: { value: '10:00' },
+    })
+    fireEvent.change(screen.getByLabelText('Sunday, 25 Oct 2026 end time'), {
+      target: { value: '11:00' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit application' }))
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Applied' })).toBeDisabled()
     })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('lets a coordinator open an applicant profile', async () => {

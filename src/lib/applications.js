@@ -1,4 +1,5 @@
 import { LOCAL_APPLICANT_PROFILES, applicantSummary } from './applicantProfiles.js'
+import { normalizeApplicationDates } from './applicationDates.js'
 
 const EXTRA_KEY = 'vmatch.applications'
 const PANTRY_ACTIVITY_ID = 'pantry-packing'
@@ -26,10 +27,10 @@ function allApplications(storage) {
   const extra = readExtra(storage)
   const byPair = new Map()
   for (const row of seedApplications) {
-    byPair.set(`${row.activityId}:${row.profileId}`, row)
+    byPair.set(`${row.activityId}:${row.profileId}:${row.applicationDate ?? 'legacy'}`, row)
   }
   for (const row of extra) {
-    byPair.set(`${row.activityId}:${row.profileId}`, row)
+    byPair.set(`${row.activityId}:${row.profileId}:${row.applicationDate ?? 'legacy'}`, row)
   }
   return [...byPair.values()]
 }
@@ -60,19 +61,40 @@ export function createLocalApplications(storage, resolveVolunteerProfile) {
 
   return {
     async countForActivity(activityId) {
-      return allApplications(storage).filter((row) => row.activityId === activityId).length
+      return new Set(
+        allApplications(storage)
+          .filter((row) => row.activityId === activityId)
+          .map((row) => row.profileId),
+      ).size
     },
     async listForActivity(activityId) {
-      return allApplications(storage)
-        .filter((row) => row.activityId === activityId)
-        .map((row) => {
-          const profile = profileForApplicant(row.profileId)
-          return {
-            profileId: row.profileId,
-            name: profile?.fullName ?? 'Volunteer',
-            summary: profile ? applicantSummary(profile) : '',
-          }
-        })
+      const byProfile = new Map()
+      for (const row of allApplications(storage).filter((item) => item.activityId === activityId)) {
+        const applicant = byProfile.get(row.profileId) ?? {
+          profileId: row.profileId,
+          name: '',
+          summary: '',
+          availability: [],
+        }
+        const profile = profileForApplicant(row.profileId)
+        applicant.name = profile?.fullName ?? 'Volunteer'
+        applicant.summary = profile ? applicantSummary(profile) : ''
+        if (row.applicationDate) {
+          applicant.availability.push({
+            date: row.applicationDate,
+            startTime: row.startTime,
+            endTime: row.endTime,
+            joining: row.joining,
+          })
+        }
+        byProfile.set(row.profileId, applicant)
+      }
+      return [...byProfile.values()].map((applicant) => ({
+        ...applicant,
+        availability: applicant.availability.sort((left, right) =>
+          left.date.localeCompare(right.date),
+        ),
+      }))
     },
     async hasApplied(activityId, profileId) {
       if (!profileId) return false
@@ -80,20 +102,28 @@ export function createLocalApplications(storage, resolveVolunteerProfile) {
         (row) => row.activityId === activityId && row.profileId === profileId,
       )
     },
-    async apply(activityId, session) {
+    async apply(activityId, session, dateChoices) {
       const profileId = session?.id
       if (!profileId || session?.role !== 'volunteer') {
         throw new Error('Sign in as a volunteer to apply.')
       }
+      const dates = normalizeApplicationDates(dateChoices)
       if (await this.hasApplied(activityId, profileId)) {
         return
       }
       const extra = readExtra(storage)
-      extra.push({
-        applicationId: `local-${Date.now()}`,
-        activityId,
-        profileId,
-      })
+      const applicationPrefix = `local-${Date.now()}`
+      extra.push(
+        ...dates.map((choice, index) => ({
+          applicationId: `${applicationPrefix}-${index}`,
+          activityId,
+          profileId,
+          applicationDate: choice.date,
+          startTime: choice.startTime,
+          endTime: choice.endTime,
+          joining: choice.joining,
+        })),
+      )
       writeExtra(storage, extra)
     },
     async getApplicantProfile(activityId, profileId) {
@@ -107,7 +137,23 @@ export function createLocalApplications(storage, resolveVolunteerProfile) {
       if (!profile) {
         throw new Error('Applicant not found.')
       }
-      return profile
+      return {
+        ...profile,
+        availability: allApplications(storage)
+          .filter(
+            (row) =>
+              row.activityId === activityId &&
+              row.profileId === profileId &&
+              row.applicationDate,
+          )
+          .map((row) => ({
+            date: row.applicationDate,
+            startTime: row.startTime,
+            endTime: row.endTime,
+            joining: row.joining,
+          }))
+          .sort((left, right) => left.date.localeCompare(right.date)),
+      }
     },
   }
 }

@@ -225,8 +225,15 @@ CREATE TABLE public.application (
     application_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     activity_id uuid NOT NULL REFERENCES public.activity (activity_id) ON DELETE CASCADE,
     profile_id uuid NOT NULL REFERENCES public.profile (profile_id) ON DELETE CASCADE,
+    application_date date NOT NULL,
+    start_time time,
+    end_time time,
+    joining boolean NOT NULL DEFAULT true,
     created_at timestamptz NOT NULL DEFAULT now(),
-    UNIQUE (activity_id, profile_id)
+    CONSTRAINT application_activity_profile_date_key
+        UNIQUE (activity_id, profile_id, application_date),
+    CONSTRAINT application_not_joining_time_check
+        CHECK (joining OR (start_time IS NULL AND end_time IS NULL))
 );
 
 CREATE OR REPLACE FUNCTION public.set_last_update()
@@ -1565,9 +1572,45 @@ FROM public.organisation AS org
 JOIN public.profile AS profile_row ON profile_row.profile_id = org.profile_id
 WHERE profile_row.email = 'sam@kowlooncare.hk';
 
-INSERT INTO public.application (activity_id, profile_id) VALUES ('c1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid);
-INSERT INTO public.application (activity_id, profile_id) VALUES ('c1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000002'::uuid);
-INSERT INTO public.application (activity_id, profile_id) VALUES ('c1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000006'::uuid);
-INSERT INTO public.application (activity_id, profile_id) VALUES ('c1000000-0000-4000-8000-000000000005'::uuid, 'a1000000-0000-4000-8000-000000000010'::uuid);
-INSERT INTO public.application (activity_id, profile_id) VALUES ('c1000000-0000-4000-8000-000000000006'::uuid, 'a1000000-0000-4000-8000-000000000003'::uuid);
-INSERT INTO public.application (activity_id, profile_id) VALUES ('c1000000-0000-4000-8000-000000000009'::uuid, 'a1000000-0000-4000-8000-000000000005'::uuid);
+INSERT INTO public.application (
+    activity_id, profile_id, application_date, start_time, end_time, joining
+)
+SELECT activity.activity_id, 'a1000000-0000-4000-8000-000000000001'::uuid,
+       activity.start_date, activity.start_time, activity.end_time, true
+FROM public.activity AS activity
+WHERE activity.activity_id = 'c1000000-0000-4000-8000-000000000001'::uuid;
+INSERT INTO public.application (
+    activity_id, profile_id, application_date, start_time, end_time, joining
+)
+SELECT activity.activity_id, 'a1000000-0000-4000-8000-000000000002'::uuid,
+       activity.start_date, activity.start_time, activity.end_time, true
+FROM public.activity AS activity
+WHERE activity.activity_id = 'c1000000-0000-4000-8000-000000000001'::uuid;
+INSERT INTO public.application (
+    activity_id, profile_id, application_date, start_time, end_time, joining
+)
+SELECT activity.activity_id, 'a1000000-0000-4000-8000-000000000006'::uuid,
+       activity.start_date, activity.start_time, activity.end_time, true
+FROM public.activity AS activity
+WHERE activity.activity_id = 'c1000000-0000-4000-8000-000000000001'::uuid;
+INSERT INTO public.application (
+    activity_id, profile_id, application_date, start_time, end_time, joining
+)
+SELECT activity.activity_id, 'a1000000-0000-4000-8000-000000000010'::uuid,
+       activity.start_date, activity.start_time, activity.end_time, true
+FROM public.activity AS activity
+WHERE activity.activity_id = 'c1000000-0000-4000-8000-000000000005'::uuid;
+INSERT INTO public.application (
+    activity_id, profile_id, application_date, start_time, end_time, joining
+)
+SELECT activity.activity_id, 'a1000000-0000-4000-8000-000000000003'::uuid,
+       activity.start_date, activity.start_time, activity.end_time, true
+FROM public.activity AS activity
+WHERE activity.activity_id = 'c1000000-0000-4000-8000-000000000006'::uuid;
+INSERT INTO public.application (
+    activity_id, profile_id, application_date, start_time, end_time, joining
+)
+SELECT activity.activity_id, 'a1000000-0000-4000-8000-000000000005'::uuid,
+       activity.start_date, activity.start_time, activity.end_time, true
+FROM public.activity AS activity
+WHERE activity.activity_id = 'c1000000-0000-4000-8000-000000000009'::uuid;

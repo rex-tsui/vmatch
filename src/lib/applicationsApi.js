@@ -1,4 +1,4 @@
-import { applicantSummary } from './applicantProfiles.js'
+import { normalizeApplicationDates } from './applicationDates.js'
 
 function mapApplicantProfileJson(data) {
   if (!data) return null
@@ -35,27 +35,46 @@ export function createSupabaseApplications(client) {
 
   return {
     async countForActivity(activityId) {
-      const { count, error } = await client
+      const { data, error } = await client
         .from('application')
-        .select('application_id', { count: 'exact', head: true })
+        .select('profile_id')
         .eq('activity_id', activityId)
       if (error) {
         throw new Error('Applications could not be loaded.')
       }
-      return count ?? 0
+      return new Set((data ?? []).map((row) => row.profile_id)).size
     },
     async listForActivity(activityId) {
       const { data, error } = await client
         .from('application')
-        .select('profile_id, profile(full_name)')
+        .select('profile_id, application_date, start_time, end_time, joining, profile(full_name)')
         .eq('activity_id', activityId)
       if (error) {
         throw new Error('Applications could not be loaded.')
       }
-      return (data ?? []).map((row) => ({
-        profileId: row.profile_id,
-        name: row.profile?.full_name ?? 'Volunteer',
-        summary: '',
+      const applicants = new Map()
+      for (const row of data ?? []) {
+        const applicant = applicants.get(row.profile_id) ?? {
+          profileId: row.profile_id,
+          name: row.profile?.full_name ?? 'Volunteer',
+          summary: '',
+          availability: [],
+        }
+        if (row.application_date) {
+          applicant.availability.push({
+            date: row.application_date,
+            startTime: row.start_time,
+            endTime: row.end_time,
+            joining: row.joining,
+          })
+        }
+        applicants.set(row.profile_id, applicant)
+      }
+      return [...applicants.values()].map((applicant) => ({
+        ...applicant,
+        availability: applicant.availability.sort((left, right) =>
+          left.date.localeCompare(right.date),
+        ),
       }))
     },
     async hasApplied(activityId, profileId) {
@@ -65,18 +84,30 @@ export function createSupabaseApplications(client) {
         .select('application_id')
         .eq('activity_id', activityId)
         .eq('profile_id', profileId)
+        .limit(1)
         .maybeSingle()
       if (error) {
         throw new Error('Applications could not be loaded.')
       }
       return Boolean(data)
     },
-    async apply(activityId) {
+    async apply(activityId, _session, dateChoices) {
       const user = await requireVolunteer()
-      const { error } = await client.from('application').insert({
-        activity_id: activityId,
-        profile_id: user.id,
-      })
+      const dates = normalizeApplicationDates(dateChoices)
+      const { error } = await client.from('application').upsert(
+        dates.map((choice) => ({
+          activity_id: activityId,
+          profile_id: user.id,
+          application_date: choice.date,
+          start_time: choice.startTime,
+          end_time: choice.endTime,
+          joining: choice.joining,
+        })),
+        {
+          onConflict: 'activity_id,profile_id,application_date',
+          ignoreDuplicates: true,
+        },
+      )
       if (error) {
         if (error.code === '23505') {
           return
@@ -92,7 +123,26 @@ export function createSupabaseApplications(client) {
       if (error) {
         throw new Error('Applicant could not be loaded.')
       }
-      return mapApplicantProfileJson(data)
+      const profile = mapApplicantProfileJson(data)
+      if (!profile) return null
+      const { data: applications, error: applicationsError } = await client
+        .from('application')
+        .select('application_date, start_time, end_time, joining')
+        .eq('activity_id', activityId)
+        .eq('profile_id', profileId)
+        .order('application_date', { ascending: true })
+      if (applicationsError) {
+        throw new Error('Applicant availability could not be loaded.')
+      }
+      return {
+        ...profile,
+        availability: (applications ?? []).map((row) => ({
+          date: row.application_date,
+          startTime: row.start_time,
+          endTime: row.end_time,
+          joining: row.joining,
+        })),
+      }
     },
   }
 }

@@ -176,7 +176,7 @@ export function createSupabaseActivities(client, applications) {
   return {
     ...activityApi,
     listApplicants: (activityId) => applications.listForActivity(activityId),
-    apply: (activityId, session) => applications.apply(activityId, session),
+    apply: (activityId, session, dateChoices) => applications.apply(activityId, session, dateChoices),
     hasApplied: (activityId, profileId) => applications.hasApplied(activityId, profileId),
     getApplicantProfile: (activityId, profileId) =>
       applications.getApplicantProfile(activityId, profileId),
