@@ -10,6 +10,7 @@ export function PageTitleProvider({ children }) {
   const [headerHeight, setHeaderHeight] = useState(0)
   const [settingsHref, setSettingsHref] = useState('')
   const [filter, setFilter] = useState(false)
+  const [filterAction, setFilterAction] = useState(null)
   const [schedule, setSchedule] = useState(false)
   const value = useMemo(
     () => ({
@@ -18,15 +19,17 @@ export function PageTitleProvider({ children }) {
       headerHeight,
       settingsHref,
       filter,
+      filterAction,
       schedule,
       setTitle,
       setPinned,
       setHeaderHeight,
       setSettingsHref,
       setFilter,
+      setFilterAction,
       setSchedule,
     }),
-    [title, pinned, headerHeight, settingsHref, filter, schedule],
+    [title, pinned, headerHeight, settingsHref, filter, filterAction, schedule],
   )
   return <PageTitleContext.Provider value={value}>{children}</PageTitleContext.Provider>
 }
@@ -46,12 +49,14 @@ export function SettingsLink({ to, duplicate = false }) {
 }
 
 export function FilterButton({ duplicate = false }) {
+  const onFilter = usePageTitle()?.filterAction
   return (
     <button
       type="button"
       aria-label={duplicate ? undefined : 'Filter'}
       aria-hidden={duplicate || undefined}
       tabIndex={duplicate ? -1 : undefined}
+      onClick={onFilter ?? undefined}
       className="flex size-6 shrink-0 items-center justify-center"
     >
       <Funnel size={24} strokeWidth={1.75} className="text-[#1F2937]" />
@@ -73,13 +78,20 @@ export function ScheduleButton({ duplicate = false }) {
   )
 }
 
-export function PageTitle({ children, settingsHref = '', filter = false, schedule = false }) {
+export function PageTitle({
+  children,
+  settingsHref = '',
+  filter = false,
+  onFilter,
+  schedule = false,
+}) {
   const ref = useRef(null)
   const pageTitle = usePageTitle()
   const setTitle = pageTitle?.setTitle
   const setPinned = pageTitle?.setPinned
   const setSettingsHref = pageTitle?.setSettingsHref
   const setFilter = pageTitle?.setFilter
+  const setFilterAction = pageTitle?.setFilterAction
   const setSchedule = pageTitle?.setSchedule
   const headerHeight = pageTitle?.headerHeight ?? 0
 
@@ -103,6 +115,12 @@ export function PageTitle({ children, settingsHref = '', filter = false, schedul
     setFilter(filter)
     return () => setFilter(false)
   }, [filter, setFilter])
+
+  useEffect(() => {
+    if (!setFilterAction) return undefined
+    setFilterAction(() => onFilter)
+    return () => setFilterAction(null)
+  }, [onFilter, setFilterAction])
 
   useEffect(() => {
     if (!setSchedule) return undefined

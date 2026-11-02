@@ -64,6 +64,27 @@ describe('open activity screens', () => {
     expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '0' })
   })
 
+  it('filters open activities by title and can clear the filters', async () => {
+    renderAt('/volunteer/activities', 'volunteer-maya')
+    expect(await screen.findByText('Community pantry packing')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+    expect(screen.getByRole('dialog', { name: 'Filter activities' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Keywords'), { target: { value: 'CLEANER' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Show activities' }))
+
+    expect(screen.getByText('A cleaner coast, together')).toBeInTheDocument()
+    expect(screen.queryByText('Community pantry packing')).not.toBeInTheDocument()
+    expect(screen.getByText('1')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show activities' }))
+
+    expect(screen.getByText('Community pantry packing')).toBeInTheDocument()
+    expect(screen.getByText('4')).toBeInTheDocument()
+  })
+
   it('opens Open activities from My profile', async () => {
     renderAt('/volunteer/profile', 'volunteer-maya')
     expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument()
@@ -105,6 +126,29 @@ describe('open activity screens', () => {
     expect(screen.getByRole('link', { name: 'Activities' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Organization' })).not.toHaveAttribute('aria-current')
     expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '0' })
+  })
+
+  it('filters a coordinator’s activities by title and can clear the filters', async () => {
+    renderAt('/organisation/activities', 'coordinator-neighbourhood')
+    expect(await screen.findByText('Community pantry packing')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+    expect(screen.getByRole('dialog', { name: 'Filter activities' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Keywords'), { target: { value: 'GREEN' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Show activities' }))
+
+    expect(screen.getByText('Grow a greener neighbourhood')).toBeInTheDocument()
+    expect(screen.queryByText('Community pantry packing')).not.toBeInTheDocument()
+    expect(screen.getByText('1')).toBeInTheDocument()
+    expect(screen.getByText('0 Applicants')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show activities' }))
+
+    expect(screen.getByText('Community pantry packing')).toBeInTheDocument()
+    expect(screen.getByText('4')).toBeInTheDocument()
+    expect(screen.getAllByText('Review applications →')).toHaveLength(4)
   })
 
   it('opens My activities from Organization', async () => {
@@ -188,10 +232,34 @@ describe('open activity screens', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Grow a greener neighbourhood' })).toBeInTheDocument()
     })
+    expect(await screen.findByText('No applications yet.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(screen.getByRole('dialog', { name: 'Apply to this activity' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    const activityDate = screen.getByRole('button', { name: 'Sunday, 25 Oct 2026' })
+    expect(activityDate).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Saturday, 24 Oct 2026' })).toBeDisabled()
+    expect(screen.queryByLabelText('Sunday, 25 Oct 2026 Preferred Start time')).not.toBeInTheDocument()
+    fireEvent.click(activityDate)
+    expect(screen.getByLabelText('Sunday, 25 Oct 2026 Preferred Start time')).toHaveValue('09:30')
+    expect(screen.getByLabelText('Sunday, 25 Oct 2026 Preferred End time')).toHaveValue('11:30')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove date' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit application' }))
+    expect(await screen.findByText('Choose at least one date to join.')).toBeInTheDocument()
+    fireEvent.click(activityDate)
+    fireEvent.change(screen.getByLabelText('Sunday, 25 Oct 2026 Preferred Start time'), {
+      target: { value: '10:00' },
+    })
+    fireEvent.change(screen.getByLabelText('Sunday, 25 Oct 2026 Preferred End time'), {
+      target: { value: '11:00' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit application' }))
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Applied' })).toBeDisabled()
     })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(await screen.findAllByText('Sun, 25 Oct 2026')).not.toHaveLength(0)
+    expect(screen.getByText('applied')).toBeInTheDocument()
   })
 
   it('lets a coordinator open an applicant profile', async () => {
