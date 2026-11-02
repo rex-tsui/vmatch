@@ -128,6 +128,29 @@ describe('open activity screens', () => {
     expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '0' })
   })
 
+  it('filters a coordinator’s activities by title and can clear the filters', async () => {
+    renderAt('/organisation/activities', 'coordinator-neighbourhood')
+    expect(await screen.findByText('Community pantry packing')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+    expect(screen.getByRole('dialog', { name: 'Filter activities' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Keywords'), { target: { value: 'GREEN' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Show activities' }))
+
+    expect(screen.getByText('Grow a greener neighbourhood')).toBeInTheDocument()
+    expect(screen.queryByText('Community pantry packing')).not.toBeInTheDocument()
+    expect(screen.getByText('1')).toBeInTheDocument()
+    expect(screen.getByText('0 Applicants')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show activities' }))
+
+    expect(screen.getByText('Community pantry packing')).toBeInTheDocument()
+    expect(screen.getByText('4')).toBeInTheDocument()
+    expect(screen.getAllByText('Review applications →')).toHaveLength(4)
+  })
+
   it('opens My activities from Organization', async () => {
     renderAt('/organisation', 'coordinator-neighbourhood')
     expect(await screen.findByRole('heading', { name: 'Organization' })).toBeInTheDocument()
