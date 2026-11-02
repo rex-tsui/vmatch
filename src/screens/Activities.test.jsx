@@ -64,6 +64,27 @@ describe('open activity screens', () => {
     expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '0' })
   })
 
+  it('filters open activities by title and can clear the filters', async () => {
+    renderAt('/volunteer/activities', 'volunteer-maya')
+    expect(await screen.findByText('Community pantry packing')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+    expect(screen.getByRole('dialog', { name: 'Filter activities' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Keywords'), { target: { value: 'CLEANER' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Show activities' }))
+
+    expect(screen.getByText('A cleaner coast, together')).toBeInTheDocument()
+    expect(screen.queryByText('Community pantry packing')).not.toBeInTheDocument()
+    expect(screen.getByText('1')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show activities' }))
+
+    expect(screen.getByText('Community pantry packing')).toBeInTheDocument()
+    expect(screen.getByText('4')).toBeInTheDocument()
+  })
+
   it('opens Open activities from My profile', async () => {
     renderAt('/volunteer/profile', 'volunteer-maya')
     expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument()
