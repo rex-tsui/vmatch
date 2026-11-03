@@ -1,3 +1,4 @@
+import { createLocalFeedback } from './feedback.js'
 import { createLocalActivities } from './activities.js'
 import { createLocalApplications } from './applications.js'
 import {
@@ -317,7 +318,9 @@ export function createLocalAccounts(storage) {
     storage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts))
   }
 
+  const feedbackActivities = createLocalActivities(storage, createLocalApplications(storage, () => null))
   return {
+    feedback: createLocalFeedback(storage, feedbackActivities),
     async getSession() {
       const account = accounts.find((item) => item.id === sessionId)
       return account ? toSession(account) : null
