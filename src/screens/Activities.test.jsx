@@ -188,10 +188,34 @@ describe('open activity screens', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Grow a greener neighbourhood' })).toBeInTheDocument()
     })
+    expect(await screen.findByText('No applications yet.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(screen.getByRole('dialog', { name: 'Apply to this activity' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    const activityDate = screen.getByRole('button', { name: 'Sunday, 25 Oct 2026' })
+    expect(activityDate).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Saturday, 24 Oct 2026' })).toBeDisabled()
+    expect(screen.queryByLabelText('Sunday, 25 Oct 2026 Preferred Start time')).not.toBeInTheDocument()
+    fireEvent.click(activityDate)
+    expect(screen.getByLabelText('Sunday, 25 Oct 2026 Preferred Start time')).toHaveValue('09:30')
+    expect(screen.getByLabelText('Sunday, 25 Oct 2026 Preferred End time')).toHaveValue('11:30')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove date' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit application' }))
+    expect(await screen.findByText('Choose at least one date to join.')).toBeInTheDocument()
+    fireEvent.click(activityDate)
+    fireEvent.change(screen.getByLabelText('Sunday, 25 Oct 2026 Preferred Start time'), {
+      target: { value: '10:00' },
+    })
+    fireEvent.change(screen.getByLabelText('Sunday, 25 Oct 2026 Preferred End time'), {
+      target: { value: '11:00' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit application' }))
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Applied' })).toBeDisabled()
     })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(await screen.findAllByText('Sun, 25 Oct 2026')).not.toHaveLength(0)
+    expect(screen.getByText('applied')).toBeInTheDocument()
   })
 
   it('lets a coordinator open an applicant profile', async () => {

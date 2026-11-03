@@ -194,7 +194,9 @@ export function createLocalActivities(storage = globalThis.localStorage, applica
   return {
     ...activityApi,
     listApplicants: (activityId) => applications.listForActivity(activityId),
-    apply: (activityId, session) => applications.apply(activityId, session),
+    listMyApplications: (activityId, profileId) =>
+      applications.listForVolunteer(activityId, profileId),
+    apply: (activityId, session, dateChoices) => applications.apply(activityId, session, dateChoices),
     hasApplied: (activityId, profileId) => applications.hasApplied(activityId, profileId),
     getApplicantProfile: (activityId, profileId) =>
       applications.getApplicantProfile(activityId, profileId),

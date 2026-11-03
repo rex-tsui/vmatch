@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.js'
 import { listItems } from '../lib/accounts.js'
+import { formatActivityDate, formatTimeValue } from '../lib/activityFormat.js'
 
 function Detail({ title, children }) {
   return (
@@ -26,6 +27,12 @@ function CauseTags({ items }) {
       </div>
     </div>
   )
+}
+
+function availabilityLabel(choice) {
+  if (!choice.joining) return 'Not joining'
+  if (!choice.startTime || !choice.endTime) return 'Joining'
+  return `${formatTimeValue(choice.startTime)}–${formatTimeValue(choice.endTime)}`
 }
 
 export function Applicant() {
@@ -76,6 +83,19 @@ export function Applicant() {
               <Detail title="Languages">{profile.languages}</Detail>
               <Detail title="Days">{profile.days}</Detail>
               <Detail title="Time of day">{profile.timeOfDay}</Detail>
+              <Detail title="Activity availability">
+                {profile.availability?.length ? (
+                  <div className="flex flex-col gap-2">
+                    {profile.availability.map((choice) => (
+                      <p key={choice.date}>
+                        {formatActivityDate(choice.date)} · {availabilityLabel(choice)}
+                      </p>
+                    ))}
+                  </div>
+                ) : (
+                  'No date choices available.'
+                )}
+              </Detail>
               <Detail title="Volunteering experience">{profile.experience}</Detail>
             </div>
           </section>
