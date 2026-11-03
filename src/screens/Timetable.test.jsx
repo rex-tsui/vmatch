@@ -117,6 +117,7 @@ function renderAt(path, sessionId) {
         languages: profile.languages ?? '',
         days: profile.days ?? '',
         timeOfDay: profile.timeOfDay ?? '',
+        availability: profile.availability ?? [],
       }
     },
   }
@@ -337,7 +338,7 @@ describe('timetable screens', () => {
       target: { value: 'cleanup-22' },
     })
 
-    const calendar = screen.getByRole('region', { name: 'SHIFT CALENDAR' })
+    const calendar = await screen.findByRole('region', { name: 'SHIFT CALENDAR' })
     expect(within(calendar).getByRole('heading', { name: 'Thursday, May 22, 2025' })).toBeInTheDocument()
     expect(within(calendar).getByText('One-day activity')).toBeInTheDocument()
     expect(within(calendar).queryByRole('button', { name: 'Previous month' })).not.toBeInTheDocument()
@@ -388,6 +389,74 @@ describe('timetable screens', () => {
     expect(screen.getByLabelText('Date')).toHaveValue('2025-05-30')
     expect(screen.getByLabelText('Date')).toHaveAttribute('min', '2025-05-18')
     expect(screen.getByLabelText('Date')).toHaveAttribute('max', '2025-05-30')
+  })
+
+  it('auto-fills preferred times when a volunteer with matching availability is selected', async () => {
+    volunteerFixtures.current = sampleVolunteerProfiles.map((profile) =>
+      profile.id === 'theo-clarke'
+        ? {
+            ...profile,
+            availability: [
+              {
+                date: '2025-05-30',
+                startTime: '11:30',
+                endTime: '13:30',
+                joining: true,
+              },
+            ],
+          }
+        : profile,
+    )
+    renderAt('/organisation/timetable', 'coordinator-neighbourhood')
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add shift' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Add shift' }))
+    fireEvent.change(screen.getByLabelText('Volunteer'), {
+      target: { value: 'theo-clarke' },
+    })
+
+    expect(screen.getByLabelText('Start time')).toHaveValue('11:30')
+    expect(screen.getByLabelText('End time')).toHaveValue('13:30')
+    expect(screen.getByText('Fri, May 30 · 11:30–13:30')).toBeInTheDocument()
+  })
+
+  it('warns when a shift is outside the volunteer preference but allows the coordinator to continue', async () => {
+    volunteerFixtures.current = sampleVolunteerProfiles.map((profile) =>
+      profile.id === 'theo-clarke'
+        ? {
+            ...profile,
+            availability: [
+              {
+                date: '2025-05-30',
+                startTime: '11:30',
+                endTime: '13:30',
+                joining: true,
+              },
+            ],
+          }
+        : profile,
+    )
+    renderAt('/organisation/timetable', 'coordinator-neighbourhood')
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add shift' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Add shift' }))
+    fireEvent.change(screen.getByLabelText('Volunteer'), {
+      target: { value: 'theo-clarke' },
+    })
+    fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '10:30' } })
+    fireEvent.change(screen.getByLabelText('End time'), { target: { value: '14:00' } })
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'This shift is outside Theo Clarke’s preferred time of 11:30–13:30 on this date.',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Save shift' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+
+    expect(window.localStorage.getItem('vmatch.coordinator-shift-assignments')).toContain(
+      '"startTime":"10:30","endTime":"14:00"',
+    )
   })
 
   it('adds a weekly recurring shift with time and remarks', async () => {
@@ -523,7 +592,7 @@ describe('timetable screens', () => {
     )
     renderAt('/organisation/timetable', 'coordinator-neighbourhood')
     expect(await screen.findByRole('heading', { name: 'Timetable' })).toBeInTheDocument()
-    const calendar = screen.getByRole('region', { name: 'SHIFT CALENDAR' })
+    const calendar = await screen.findByRole('region', { name: 'SHIFT CALENDAR' })
     expect(
       await within(calendar).findByRole('button', { name: 'Maya Patel, 9:00–10:00 AM' }),
     ).toBeInTheDocument()
@@ -537,6 +606,41 @@ describe('timetable screens', () => {
     expect(screen.getByText('Theo Clarke · Volunteer')).toBeInTheDocument()
     expect(screen.getByText('Remarks: Bring gloves')).toBeInTheDocument()
     expect(screen.getByText('Remarks: Meet at the south gate')).toBeInTheDocument()
+  })
+
+  it('shows only shifts for the selected activity in its calendar', async () => {
+    window.localStorage.setItem(
+      'vmatch.coordinator-shift-assignments',
+      JSON.stringify([
+        {
+          id: 'garden-shift',
+          user_id: 'coordinator-neighbourhood',
+          activityId: 'garden-18',
+          date: '2025-05-18',
+          volunteerId: 'theo-clarke',
+          startTime: '09:00',
+          endTime: '10:00',
+        },
+        {
+          id: 'cleanup-shift',
+          user_id: 'coordinator-neighbourhood',
+          activityId: 'cleanup-22',
+          date: '2025-05-18',
+          volunteerId: 'maya-patel',
+          startTime: '10:00',
+          endTime: '11:00',
+        },
+      ]),
+    )
+    renderAt('/organisation/timetable', 'coordinator-neighbourhood')
+    const calendar = await screen.findByRole('region', { name: 'SHIFT CALENDAR' })
+
+    expect(
+      await within(calendar).findByRole('button', { name: 'Theo Clarke, 9:00–10:00 AM' }),
+    ).toBeInTheDocument()
+    expect(
+      within(calendar).queryByRole('button', { name: 'Maya Patel, 10:00–11:00 AM' }),
+    ).not.toBeInTheDocument()
   })
 
   it('opens and saves edits for an assigned shift in calendar edit mode', async () => {

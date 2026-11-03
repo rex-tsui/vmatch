@@ -6,7 +6,7 @@ import { PageTitle } from '../components/PageTitle.jsx'
 import { weekdays } from '../lib/timetable.js'
 import { createActivityStore } from '../lib/activityStore.js'
 import { createShiftAssignmentStore } from '../lib/shiftAssignments.js'
-import { dottedList, listItems } from '../lib/accounts.js'
+import { commaList, dottedList, listItems } from '../lib/accounts.js'
 import { useLocation, useNavigate } from 'react-router-dom'
 const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => {
   const hours = Math.floor(index / 2)
@@ -74,6 +74,13 @@ function formatTimeRange(start, end) {
   const startLabel =
     startTime.suffix === endTime.suffix ? startTime.time : `${startTime.time} ${startTime.suffix}`
   return `${startLabel}–${endTime.time} ${endTime.suffix}`
+}
+
+function applicationPreference(volunteers, volunteerId, date) {
+  const volunteer = volunteers.find((item) => item.id === volunteerId)
+  return volunteer?.availability?.find(
+    (item) => item.date === date && item.startTime && item.endTime,
+  ) ?? null
 }
 
 function Calendar({ activity, activities }) {
@@ -187,6 +194,9 @@ function Calendar({ activity, activities }) {
     const dayKey = dateKey(date)
     const assigned = calendarAssignments
       .filter((item) => {
+        if (item.activityId !== activity.id) {
+          return false
+        }
         if (item.date > dayKey) {
           return false
         }
@@ -227,15 +237,6 @@ function Calendar({ activity, activities }) {
   const detailShifts = detailsDate
     ? visibleShifts(new Date(`${detailsDate}T12:00:00`))
     : []
-  const visibleCalendarShifts = days.flatMap((day) => {
-    const date = dateKey(day)
-    if (date < activity.dateKey || date > (activity.endDate || activity.dateKey)) {
-      return []
-    }
-    return visibleShifts(day)
-      .filter((shift) => shift.activityId === activity.id)
-      .map((shift) => ({ ...shift, occurrenceDate: date }))
-  })
 
   function stageAssignment(assignment) {
     const persisted = savedAssignments.items.some((item) => item.id === editingShiftId)
@@ -321,15 +322,20 @@ function Calendar({ activity, activities }) {
 
   function openAddShift(date = dateKey(new Date())) {
     const selectedDate = clampDate(date, activity.dateKey, activity.endDate || activity.dateKey)
+    const volunteerId = activity.volunteers[0]?.id ?? ''
+    const preference = applicationPreference(activity.volunteers, volunteerId, selectedDate)
     setShiftDialogMode('add')
     setEditingShiftId('')
     setFormActivityId(activity.id)
     setMonthView({ activityId: activity.id, month: new Date(`${selectedDate}T12:00:00`) })
     setSelectedDate(selectedDate)
     setShiftDate(selectedDate)
-    const startTime = normalizeTime(activity.startTime) || '09:00'
+    const startTime =
+      preference?.startTime ?? (normalizeTime(activity.startTime) || '09:00')
     setShiftStartTime(startTime)
-    setShiftEndTime(defaultShiftEnd(startTime, activity.endTime))
+    setShiftEndTime(
+      preference?.endTime ?? defaultShiftEnd(startTime, activity.endTime),
+    )
     setShiftRepeats(false)
     setRepeatUntil(clampDate(addDays(selectedDate, 7), selectedDate, activity.endDate || activity.dateKey))
     setRemarks('')
@@ -370,6 +376,20 @@ function Calendar({ activity, activities }) {
     setFormError('')
     setAddShiftOpen(true)
   }
+
+  const selectedVolunteerPreference = applicationPreference(
+    formActivity.volunteers,
+    shiftVolunteerId,
+    shiftDate,
+  )
+  const outsidePreferredTime =
+    selectedVolunteerPreference?.startTime &&
+    selectedVolunteerPreference?.endTime &&
+    shiftStartTime &&
+    shiftEndTime &&
+    shiftEndTime > shiftStartTime &&
+    (shiftStartTime < selectedVolunteerPreference.startTime ||
+      shiftEndTime > selectedVolunteerPreference.endTime)
 
   async function addShift(event) {
     event.preventDefault()
@@ -854,7 +874,19 @@ function Calendar({ activity, activities }) {
                 <select
                   required
                   value={shiftVolunteerId}
-                  onChange={(event) => setShiftVolunteerId(event.target.value)}
+                  onChange={(event) => {
+                    const volunteerId = event.target.value
+                    const preference = applicationPreference(
+                      formActivity.volunteers,
+                      volunteerId,
+                      shiftDate,
+                    )
+                    setShiftVolunteerId(volunteerId)
+                    if (preference) {
+                      setShiftStartTime(preference.startTime)
+                      setShiftEndTime(preference.endTime)
+                    }
+                  }}
                   disabled={!formActivity.volunteers.length}
                   className="rounded-xl border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm font-normal text-[#1F2937]"
                 >
@@ -865,6 +897,21 @@ function Calendar({ activity, activities }) {
                   ))}
                 </select>
               </label>
+              {selectedVolunteerPreference ? (
+                <div className="rounded-xl bg-[#F0FDFA] p-3">
+                  <p className="text-[11px] font-semibold tracking-[0.14em] text-[#0F766E]">
+                    VOLUNTEER PREFERENCE
+                  </p>
+                  <p className="mt-2 text-sm text-[#1F2937]">
+                    {new Intl.DateTimeFormat('en', {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                    }).format(new Date(`${selectedVolunteerPreference.date}T12:00:00`))}{' '}
+                    · {selectedVolunteerPreference.startTime}–{selectedVolunteerPreference.endTime}
+                  </p>
+                </div>
+              ) : null}
               <label className="flex flex-col gap-1 text-sm font-medium text-[#374151]">
                 Date
                 <input
@@ -874,6 +921,15 @@ function Calendar({ activity, activities }) {
                   onChange={(event) => {
                     const nextDate = event.target.value
                     setShiftDate(nextDate)
+                    const preference = applicationPreference(
+                      formActivity.volunteers,
+                      shiftVolunteerId,
+                      nextDate,
+                    )
+                    if (preference) {
+                      setShiftStartTime(preference.startTime)
+                      setShiftEndTime(preference.endTime)
+                    }
                     if (nextDate) {
                       setMonthView({
                         activityId: activity.id,
@@ -913,6 +969,15 @@ function Calendar({ activity, activities }) {
                 value={shiftEndTime}
                 onChange={(event) => setShiftEndTime(event.target.value)}
               />
+              {outsidePreferredTime ? (
+                <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                  This shift is outside {formActivity.volunteers.find(
+                    (volunteer) => volunteer.id === shiftVolunteerId,
+                  )?.name ?? 'the volunteer'}’s preferred time of{' '}
+                  {selectedVolunteerPreference.startTime}–{selectedVolunteerPreference.endTime} on
+                  this date.
+                </p>
+              ) : null}
               <label className="flex items-center gap-2 text-sm text-[#374151]">
                 <input
                   type="checkbox"
@@ -1203,6 +1268,7 @@ export function CoordinatorTimetable() {
               causes: profile?.causes ?? '',
               days: profile?.days ?? '',
               timeOfDay: profile?.timeOfDay ?? '',
+              availability: profile?.availability ?? applicant.availability ?? [],
               about: profile?.about ?? '',
               experience: profile?.experience ?? '',
             }
@@ -1368,10 +1434,10 @@ export function CoordinatorTimetable() {
                   <span className="flex min-w-0 flex-col">
                     <span className="font-semibold text-[#1F2937]">{volunteer.name}</span>
                     <span className="text-xs leading-5 text-[#6B7280]">
-                      Weekdays: {dottedList(volunteer.days) || 'NA'}
+                      Skills: {commaList(volunteer.skills) || 'NA'}
                     </span>
                     <span className="text-xs leading-5 text-[#6B7280]">
-                      Timeslot: {dottedList(volunteer.timeOfDay) || 'NA'}
+                      Languages: {commaList(volunteer.languages) || 'NA'}
                     </span>
                   </span>
                 </button>
