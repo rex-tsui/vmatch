@@ -35,7 +35,7 @@ function ActivityPicker({ title, description, activities, onSelect, emptyMessage
           if (activities.some((activity) => activity.id === event.target.value)) onSelect(event.target.value)
         }}>
           <option value="">Choose an activity</option>
-          {activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.title}</option>)}
+          {activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.title || 'Activity unavailable'}</option>)}
         </select>
       </> : <p role="status">{emptyMessage}</p>}
     </section>
@@ -168,7 +168,7 @@ export function FeedbackDashboard() {
   }, {})
   return <FeedbackFrame selecting={!activity}>
     {loading ? <p role="status">Loading feedback…</p> : error ? <LoadError error={error} retry={retry} /> : !activity ?
-      <ActivityPicker title="Feedback overview" description="Choose an activity to view its feedback." activities={ids.map((id) => ({ id, title: records.find((record) => record.activity_id === id)?.activity_title || id }))} onSelect={(id) => { setSelected(id); setExpandedRecord(null) }} emptyMessage="No feedback has been submitted for your organization yet." /> : <>
+      <ActivityPicker title="Feedback overview" description="Choose an activity to view its feedback." activities={ids.map((id) => ({ id, title: records.find((record) => record.activity_id === id)?.activity_title || 'Activity unavailable' }))} onSelect={(id) => { setSelected(id); setExpandedRecord(null) }} emptyMessage="No feedback has been submitted for your organization yet." /> : <>
       <div className="mobile-page-intro"><p>Organization</p><h1>Feedback overview</h1><span>Review feedback for your organization’s activities.</span></div>
       <CoordinatorDashboardPage selectedActivity={activity} setSelectedActivity={setSelected} setExpandedRecord={setExpandedRecord} dashboardRecords={records} activityRecords={rows} averageSatisfaction={average} distribution={distribution} expandedRecord={expandedRecord} summaryLabels={summaryLabels} formatAnswer={formatAnswer} />
     </>}

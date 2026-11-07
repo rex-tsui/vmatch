@@ -73,3 +73,11 @@ export function formatAnswer(key, value) {
   if (Array.isArray(value)) return value.join(', ') || 'Not provided'
   return value || 'Not provided'
 }
+
+export function formatFeedbackDate(value) {
+  const date = new Date(value)
+  if (!value || Number.isNaN(date.getTime())) return 'Date unavailable'
+  return date.toLocaleString('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  })
+}

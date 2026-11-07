@@ -60,7 +60,7 @@ function mapRow(row) {
     improvement_feedback: row.answers?.improvement_feedback ?? row.comment,
     profile_id: row.profile_id,
     activity_id: row.activity_id,
-    activity_title: row.activity?.title || row.activity_id,
+    activity_title: row.activity?.title || 'Activity unavailable',
     submission_reference: row.feedback_id,
     submitted_at: row.created_at,
   }
