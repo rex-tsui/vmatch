@@ -21,6 +21,13 @@ import { ActivitySchedule } from '../components/ActivityCard.jsx'
 import { SectionHeading } from '../components/Section.jsx'
 import { formatTimeValue } from '../lib/activityFormat.js'
 
+const activityStatusLabels = {
+  open: 'Open for applications',
+  registration_closed: 'Registration closed',
+  in_progress: 'In progress',
+  completed: 'Completed',
+}
+
 export function VolunteerActivity() {
   const { activityId } = useParams()
   const { session, activities: activitiesApi } = useAuth()
@@ -202,7 +209,7 @@ export function VolunteerActivity() {
           )}
           <div className="flex flex-col gap-2">
             <span className="badge badge-primary badge-outline w-fit border-0 bg-[#F0FDFA] text-sm font-semibold text-[#115E59]">
-              Open for applications
+              {activityStatusLabels[activity.statusName] ?? 'Status unavailable'}
             </span>
             <h2 className="font-display text-2xl font-bold text-[#1F2937]">{activity.title}</h2>
             <p className="text-sm text-[#6B7280]">By {activity.organisation}</p>
@@ -434,4 +441,3 @@ export function VolunteerActivity() {
     </>
   )
 }
-

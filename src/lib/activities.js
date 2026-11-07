@@ -158,7 +158,7 @@ export function createLocalActivities(storage = globalThis.localStorage, applica
     },
     async getPublishedById(id) {
       const row = allRows().find((activity) => activity.id === id && activity.published) ?? null
-      return row
+      return row ? { ...row, statusName: row.statusName ?? 'open' } : null
     },
     async create(input, session) {
       const id = `local-${Date.now()}`

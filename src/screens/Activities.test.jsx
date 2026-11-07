@@ -6,10 +6,13 @@ import { AuthProvider } from '../auth/AuthContext.jsx'
 import { coverSrc } from '../lib/activityCovers.js'
 import { createLocalAccounts } from '../lib/accounts.js'
 
-function memoryStorage(sessionId) {
+function memoryStorage(sessionId, extraActivities = []) {
   const data = new Map()
   if (sessionId) {
     data.set('vmatch.session', sessionId)
+  }
+  if (extraActivities.length) {
+    data.set('vmatch.coordinator.activities', JSON.stringify(extraActivities))
   }
   return {
     getItem: (key) => (data.has(key) ? data.get(key) : null),
@@ -23,8 +26,8 @@ function LocationProbe() {
   return <div data-testid="location">{pathname}</div>
 }
 
-function renderAt(path, sessionId) {
-  const accounts = createLocalAccounts(memoryStorage(sessionId))
+function renderAt(path, sessionId, extraActivities = []) {
+  const accounts = createLocalAccounts(memoryStorage(sessionId, extraActivities))
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider accounts={accounts}>
@@ -62,6 +65,26 @@ describe('open activity screens', () => {
     expect(screen.getByRole('link', { name: 'Activities' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveAttribute('aria-current')
     expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '0' })
+  })
+
+  it('shows the activity status on the volunteer activity page', async () => {
+    renderAt('/volunteer/activities/status-test', 'volunteer-maya', [
+      {
+        id: 'status-test',
+        title: 'Status test activity',
+        place: 'Neighbourhood Hub',
+        startDate: '2026-10-24',
+        endDate: '2026-10-24',
+        startTime: '09:00',
+        endTime: '12:00',
+        capacity: 12,
+        published: true,
+        statusName: 'registration_closed',
+        description: '',
+      },
+    ])
+
+    expect(await screen.findByText('Registration closed')).toBeInTheDocument()
   })
 
   it('filters open activities by title and can clear the filters', async () => {
