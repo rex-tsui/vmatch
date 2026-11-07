@@ -401,7 +401,6 @@ describe('timetable screens', () => {
                 date: '2025-05-30',
                 startTime: '11:30',
                 endTime: '13:30',
-                joining: true,
               },
             ],
           }
@@ -430,7 +429,6 @@ describe('timetable screens', () => {
                 date: '2025-05-30',
                 startTime: '11:30',
                 endTime: '13:30',
-                joining: true,
               },
             ],
           }

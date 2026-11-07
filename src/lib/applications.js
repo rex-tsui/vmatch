@@ -1,5 +1,5 @@
 import { LOCAL_APPLICANT_PROFILES, applicantSummary } from './applicantProfiles.js'
-import { normalizeApplicationDates } from './applicationDates.js'
+import { normalizeApplicationTimeslots } from './applicationDates.js'
 
 const EXTRA_KEY = 'vmatch.applications'
 const PANTRY_ACTIVITY_ID = 'pantry-packing'
@@ -23,14 +23,41 @@ function writeExtra(storage, rows) {
   storage.setItem(EXTRA_KEY, JSON.stringify(rows))
 }
 
+function compareAvailability(left, right) {
+  return (
+    left.date.localeCompare(right.date) ||
+    (left.startTime ?? '').localeCompare(right.startTime ?? '')
+  )
+}
+
 function allApplications(storage) {
   const extra = readExtra(storage)
   const byPair = new Map()
-  for (const row of seedApplications) {
-    byPair.set(`${row.activityId}:${row.profileId}:${row.applicationDate ?? 'legacy'}`, row)
-  }
-  for (const row of extra) {
-    byPair.set(`${row.activityId}:${row.profileId}:${row.applicationDate ?? 'legacy'}`, row)
+  for (const row of [...seedApplications, ...extra]) {
+    const key = `${row.activityId}:${row.profileId}`
+    const application = byPair.get(key) ?? {
+      applicationId: row.applicationId,
+      activityId: row.activityId,
+      profileId: row.profileId,
+      timeslots: [],
+    }
+    if (row.applicationDate && row.joining !== false) {
+      application.timeslots.push({
+        date: row.applicationDate,
+        startTime: row.startTime ?? null,
+        endTime: row.endTime ?? null,
+      })
+    }
+    for (const timeslot of row.timeslots ?? []) {
+      if (timeslot.joining !== false) {
+        application.timeslots.push({
+          date: timeslot.date,
+          startTime: timeslot.startTime ?? null,
+          endTime: timeslot.endTime ?? null,
+        })
+      }
+    }
+    byPair.set(key, application)
   }
   return [...byPair.values()]
 }
@@ -69,48 +96,37 @@ export function createLocalApplications(storage, resolveVolunteerProfile) {
     },
     async listForActivity(activityId) {
       const byProfile = new Map()
-      for (const row of allApplications(storage).filter((item) => item.activityId === activityId)) {
-        const applicant = byProfile.get(row.profileId) ?? {
-          profileId: row.profileId,
+      for (const application of allApplications(storage).filter((item) => item.activityId === activityId)) {
+        const applicant = byProfile.get(application.profileId) ?? {
+          profileId: application.profileId,
           name: '',
           summary: '',
           availability: [],
         }
-        const profile = profileForApplicant(row.profileId)
+        const profile = profileForApplicant(application.profileId)
         applicant.name = profile?.fullName ?? 'Volunteer'
         applicant.summary = profile ? applicantSummary(profile) : ''
-        if (row.applicationDate) {
-          applicant.availability.push({
-            date: row.applicationDate,
-            startTime: row.startTime,
-            endTime: row.endTime,
-            joining: row.joining,
-          })
-        }
-        byProfile.set(row.profileId, applicant)
+        applicant.availability.push(...application.timeslots)
+        byProfile.set(application.profileId, applicant)
       }
       return [...byProfile.values()].map((applicant) => ({
         ...applicant,
-        availability: applicant.availability.sort((left, right) =>
-          left.date.localeCompare(right.date),
-        ),
+        availability: applicant.availability.sort(compareAvailability),
       }))
     },
     async listForVolunteer(activityId, profileId) {
       if (!profileId) return []
-      const byDate = new Map()
-      for (const row of allApplications(storage)) {
-        if (row.activityId !== activityId || row.profileId !== profileId || !row.applicationDate) {
-          continue
-        }
-        byDate.set(row.applicationDate, {
-          id: row.applicationId,
-          date: row.applicationDate,
-          startTime: row.startTime ?? null,
-          endTime: row.endTime ?? null,
-        })
-      }
-      return [...byDate.values()].sort((left, right) => left.date.localeCompare(right.date))
+      const application = allApplications(storage).find(
+        (row) => row.activityId === activityId && row.profileId === profileId,
+      )
+      return (application?.timeslots ?? [])
+        .map((timeslot) => ({
+          id: `${application.applicationId}:${timeslot.date}:${timeslot.startTime}:${timeslot.endTime}`,
+          date: timeslot.date,
+          startTime: timeslot.startTime ?? null,
+          endTime: timeslot.endTime ?? null,
+        }))
+        .sort(compareAvailability)
     },
     async hasApplied(activityId, profileId) {
       if (!profileId) return false
@@ -123,25 +139,21 @@ export function createLocalApplications(storage, resolveVolunteerProfile) {
       if (!profileId || session?.role !== 'volunteer') {
         throw new Error('Sign in as a volunteer to apply.')
       }
-      const dates = normalizeApplicationDates(dateChoices)
+      const timeslots = normalizeApplicationTimeslots(dateChoices)
       if (await this.hasApplied(activityId, profileId)) {
         return
       }
       const extra = readExtra(storage)
-      const applicationPrefix = `local-${Date.now()}`
-      extra.push(
-        ...dates
-          .filter((choice) => choice.joining)
-          .map((choice, index) => ({
-            applicationId: `${applicationPrefix}-${index}`,
-            activityId,
-            profileId,
-            applicationDate: choice.date,
+      extra.push({
+        applicationId: `local-${Date.now()}`,
+        activityId,
+        profileId,
+        timeslots: timeslots.map((choice) => ({
+            date: choice.date,
             startTime: choice.startTime,
             endTime: choice.endTime,
-            joining: true,
-          })),
-      )
+        })),
+      })
       writeExtra(storage, extra)
     },
     async getApplicantProfile(activityId, profileId) {
@@ -159,18 +171,12 @@ export function createLocalApplications(storage, resolveVolunteerProfile) {
         ...profile,
         availability: allApplications(storage)
           .filter(
-            (row) =>
-              row.activityId === activityId &&
-              row.profileId === profileId &&
-              row.applicationDate,
+            (application) =>
+              application.activityId === activityId &&
+              application.profileId === profileId,
           )
-          .map((row) => ({
-            date: row.applicationDate,
-            startTime: row.startTime,
-            endTime: row.endTime,
-            joining: row.joining,
-          }))
-          .sort((left, right) => left.date.localeCompare(right.date)),
+          .flatMap((application) => application.timeslots)
+          .sort(compareAvailability),
       }
     },
   }

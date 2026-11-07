@@ -1,4 +1,4 @@
-export function normalizeApplicationDates(dateChoices) {
+export function normalizeApplicationTimeslots(dateChoices) {
   if (!Array.isArray(dateChoices) || dateChoices.length === 0) {
     throw new Error('Select at least one activity date.')
   }
@@ -19,7 +19,7 @@ export function normalizeApplicationDates(dateChoices) {
       throw new Error('Choose whether you are joining each date.')
     }
     if (!choice.joining) {
-      return { date: choice.date, startTime: null, endTime: null, joining: false }
+      return null
     }
 
     const { startTime, endTime } = choice
@@ -29,11 +29,12 @@ export function normalizeApplicationDates(dateChoices) {
     if (endTime <= startTime) {
       throw new Error('End time must be after start time.')
     }
-    return { date: choice.date, startTime, endTime, joining: true }
+    return { date: choice.date, startTime, endTime }
   })
 
-  if (!normalized.some((choice) => choice.joining)) {
+  const selectedTimeslots = normalized.filter(Boolean)
+  if (selectedTimeslots.length === 0) {
     throw new Error('Choose at least one date to join.')
   }
-  return normalized
+  return selectedTimeslots
 }

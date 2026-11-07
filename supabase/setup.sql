@@ -225,13 +225,103 @@ CREATE TABLE public.application (
     application_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     activity_id uuid NOT NULL REFERENCES public.activity (activity_id) ON DELETE CASCADE,
     profile_id uuid NOT NULL REFERENCES public.profile (profile_id) ON DELETE CASCADE,
-    application_date timestamptz NOT NULL,
-    prefered_start_time timestamptz NOT NULL,
-    prefered_end_time timestamptz NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT application_activity_profile_date_key
-        UNIQUE (activity_id, profile_id, application_date)
+    CONSTRAINT application_activity_profile_key UNIQUE (activity_id, profile_id)
 );
+
+CREATE TABLE public.application_preferred_timeslot (
+    timeslot_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    application_id uuid NOT NULL REFERENCES public.application (application_id) ON DELETE CASCADE,
+    preferred_start_time timestamptz NOT NULL,
+    preferred_end_time timestamptz NOT NULL,
+    CONSTRAINT application_preferred_timeslot_time_order
+        CHECK (preferred_end_time > preferred_start_time),
+    CONSTRAINT application_preferred_timeslot_unique
+        UNIQUE (application_id, preferred_start_time, preferred_end_time)
+);
+
+CREATE OR REPLACE FUNCTION public.submit_activity_application(
+    p_activity_id uuid,
+    p_preferred_timeslots jsonb
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    owner_id uuid := auth.uid();
+    new_application_id uuid;
+BEGIN
+    IF owner_id IS NULL THEN
+        RAISE EXCEPTION 'Sign in to apply.' USING errcode = '42501';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.profile
+        WHERE profile_id = owner_id
+          AND profile_role = 'volunteer'
+    ) THEN
+        RAISE EXCEPTION 'Sign in as a volunteer to apply.' USING errcode = '42501';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.activity
+        WHERE activity_id = p_activity_id
+          AND published
+    ) THEN
+        RAISE EXCEPTION 'Activity is not open for applications.' USING errcode = '42501';
+    END IF;
+
+    IF jsonb_typeof(p_preferred_timeslots) IS DISTINCT FROM 'array' THEN
+        RAISE EXCEPTION 'Choose at least one timeslot.';
+    END IF;
+
+    IF jsonb_array_length(p_preferred_timeslots) = 0 THEN
+        RAISE EXCEPTION 'Choose at least one timeslot.';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(p_preferred_timeslots) AS item(value)
+        WHERE jsonb_typeof(item.value) IS DISTINCT FROM 'object'
+           OR nullif(item.value->>'preferred_start_time', '') IS NULL
+           OR nullif(item.value->>'preferred_end_time', '') IS NULL
+    ) THEN
+        RAISE EXCEPTION 'Each timeslot requires a preferred start and end time.';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(p_preferred_timeslots) AS item(value)
+        WHERE (item.value->>'preferred_end_time')::timestamptz
+              <= (item.value->>'preferred_start_time')::timestamptz
+    ) THEN
+        RAISE EXCEPTION 'Preferred end time must be after start time.';
+    END IF;
+
+    INSERT INTO public.application (activity_id, profile_id)
+    VALUES (p_activity_id, owner_id)
+    RETURNING application_id INTO new_application_id;
+
+    INSERT INTO public.application_preferred_timeslot (
+        application_id,
+        preferred_start_time,
+        preferred_end_time
+    )
+    SELECT new_application_id,
+           (item.value->>'preferred_start_time')::timestamptz,
+           (item.value->>'preferred_end_time')::timestamptz
+    FROM jsonb_array_elements(p_preferred_timeslots) AS item(value);
+
+    RETURN new_application_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.submit_activity_application(uuid, jsonb) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.submit_activity_application(uuid, jsonb) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.set_last_update()
 RETURNS trigger
@@ -675,6 +765,7 @@ ALTER TABLE public.profile ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.organisation ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.activity ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.application ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.application_preferred_timeslot ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.cause ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.district ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.skill ENABLE ROW LEVEL SECURITY;
@@ -798,6 +889,18 @@ CREATE POLICY application_select_own ON public.application
 FOR SELECT TO authenticated
 USING (profile_id = auth.uid());
 
+CREATE POLICY application_delete_own ON public.application
+FOR DELETE TO authenticated
+USING (
+  profile_id = auth.uid()
+  AND EXISTS (
+    SELECT 1
+    FROM public.profile AS volunteer
+    WHERE volunteer.profile_id = auth.uid()
+      AND volunteer.profile_role = 'volunteer'
+  )
+);
+
 CREATE POLICY application_select_coordinator ON public.application
 FOR SELECT TO authenticated
 USING (
@@ -806,6 +909,46 @@ USING (
     FROM public.activity AS activity_row
     JOIN public.organisation AS org ON org.organisation_id = activity_row.organisation_id
     WHERE activity_row.activity_id = application.activity_id
+      AND org.profile_id = auth.uid()
+  )
+);
+
+CREATE POLICY application_preferred_timeslot_select_own
+ON public.application_preferred_timeslot
+FOR SELECT TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.application AS app
+    WHERE app.application_id = application_preferred_timeslot.application_id
+      AND app.profile_id = auth.uid()
+  )
+);
+
+CREATE POLICY application_preferred_timeslot_insert_own
+ON public.application_preferred_timeslot
+FOR INSERT TO authenticated
+WITH CHECK (
+  EXISTS (
+    SELECT 1
+    FROM public.application AS app
+    JOIN public.profile AS volunteer ON volunteer.profile_id = app.profile_id
+    WHERE app.application_id = application_preferred_timeslot.application_id
+      AND app.profile_id = auth.uid()
+      AND volunteer.profile_role = 'volunteer'
+  )
+);
+
+CREATE POLICY application_preferred_timeslot_select_coordinator
+ON public.application_preferred_timeslot
+FOR SELECT TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.application AS app
+    JOIN public.activity AS activity_row ON activity_row.activity_id = app.activity_id
+    JOIN public.organisation AS org ON org.organisation_id = activity_row.organisation_id
+    WHERE app.application_id = application_preferred_timeslot.application_id
       AND org.profile_id = auth.uid()
   )
 );
@@ -862,7 +1005,8 @@ GRANT UPDATE (
     district, address, phone, contact_email, about
 ) ON TABLE public.organisation TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.activity TO authenticated;
-GRANT SELECT, INSERT ON TABLE public.application TO authenticated;
+GRANT SELECT, INSERT, DELETE ON TABLE public.application TO authenticated;
+GRANT SELECT, INSERT ON TABLE public.application_preferred_timeslot TO authenticated;
 GRANT SELECT ON TABLE public.cause TO authenticated;
 GRANT SELECT ON TABLE public.district TO authenticated;
 GRANT SELECT ON TABLE public.skill TO authenticated;
@@ -1569,57 +1713,32 @@ FROM public.organisation AS org
 JOIN public.profile AS profile_row ON profile_row.profile_id = org.profile_id
 WHERE profile_row.email = 'sam@kowlooncare.hk';
 
-INSERT INTO public.application (
-    activity_id, profile_id, application_date, prefered_start_time, prefered_end_time
+INSERT INTO public.application (application_id, activity_id, profile_id)
+VALUES
+    ('b1000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001'),
+    ('b1000000-0000-4000-8000-000000000002', 'c1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000002'),
+    ('b1000000-0000-4000-8000-000000000006', 'c1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000006'),
+    ('b1000000-0000-4000-8000-000000000010', 'c1000000-0000-4000-8000-000000000005', 'a1000000-0000-4000-8000-000000000010'),
+    ('b1000000-0000-4000-8000-000000000003', 'c1000000-0000-4000-8000-000000000006', 'a1000000-0000-4000-8000-000000000003'),
+    ('b1000000-0000-4000-8000-000000000005', 'c1000000-0000-4000-8000-000000000009', 'a1000000-0000-4000-8000-000000000005');
+
+INSERT INTO public.application_preferred_timeslot (
+    application_id,
+    preferred_start_time,
+    preferred_end_time
 )
-SELECT activity.activity_id, 'a1000000-0000-4000-8000-000000000001'::uuid,
-       activity.start_date::timestamp AT TIME ZONE 'UTC',
+SELECT app.application_id,
        (activity.start_date + activity.start_time) AT TIME ZONE 'UTC',
        (activity.start_date + activity.end_time) AT TIME ZONE 'UTC'
-FROM public.activity AS activity
-WHERE activity.activity_id = 'c1000000-0000-4000-8000-000000000001'::uuid;
-INSERT INTO public.application (
-    activity_id, profile_id, application_date, prefered_start_time, prefered_end_time
-)
-SELECT activity.activity_id, 'a1000000-0000-4000-8000-000000000002'::uuid,
-       activity.start_date::timestamp AT TIME ZONE 'UTC',
-       (activity.start_date + activity.start_time) AT TIME ZONE 'UTC',
-       (activity.start_date + activity.end_time) AT TIME ZONE 'UTC'
-FROM public.activity AS activity
-WHERE activity.activity_id = 'c1000000-0000-4000-8000-000000000001'::uuid;
-INSERT INTO public.application (
-    activity_id, profile_id, application_date, prefered_start_time, prefered_end_time
-)
-SELECT activity.activity_id, 'a1000000-0000-4000-8000-000000000006'::uuid,
-       activity.start_date::timestamp AT TIME ZONE 'UTC',
-       (activity.start_date + activity.start_time) AT TIME ZONE 'UTC',
-       (activity.start_date + activity.end_time) AT TIME ZONE 'UTC'
-FROM public.activity AS activity
-WHERE activity.activity_id = 'c1000000-0000-4000-8000-000000000001'::uuid;
-INSERT INTO public.application (
-    activity_id, profile_id, application_date, prefered_start_time, prefered_end_time
-)
-SELECT activity.activity_id, 'a1000000-0000-4000-8000-000000000010'::uuid,
-       activity.start_date::timestamp AT TIME ZONE 'UTC',
-       (activity.start_date + activity.start_time) AT TIME ZONE 'UTC',
-       (activity.start_date + activity.end_time) AT TIME ZONE 'UTC'
-FROM public.activity AS activity
-WHERE activity.activity_id = 'c1000000-0000-4000-8000-000000000005'::uuid;
-INSERT INTO public.application (
-    activity_id, profile_id, application_date, prefered_start_time, prefered_end_time
-)
-SELECT activity.activity_id, 'a1000000-0000-4000-8000-000000000003'::uuid,
-       activity.start_date::timestamp AT TIME ZONE 'UTC',
-       (activity.start_date + activity.start_time) AT TIME ZONE 'UTC',
-       (activity.start_date + activity.end_time) AT TIME ZONE 'UTC'
-FROM public.activity AS activity
-WHERE activity.activity_id = 'c1000000-0000-4000-8000-000000000006'::uuid;
-INSERT INTO public.application (
-    activity_id, profile_id, application_date, prefered_start_time, prefered_end_time
-)
-SELECT activity.activity_id, 'a1000000-0000-4000-8000-000000000005'::uuid,
-       activity.start_date::timestamp AT TIME ZONE 'UTC',
-       (activity.start_date + activity.start_time) AT TIME ZONE 'UTC',
-       (activity.start_date + activity.end_time) AT TIME ZONE 'UTC'
-FROM public.activity AS activity
-WHERE activity.activity_id = 'c1000000-0000-4000-8000-000000000009'::uuid;
+FROM public.application AS app
+JOIN public.activity AS activity ON activity.activity_id = app.activity_id
+WHERE app.application_id IN (
+    'b1000000-0000-4000-8000-000000000001',
+    'b1000000-0000-4000-8000-000000000002',
+    'b1000000-0000-4000-8000-000000000006',
+    'b1000000-0000-4000-8000-000000000010',
+    'b1000000-0000-4000-8000-000000000003',
+    'b1000000-0000-4000-8000-000000000005'
+);
+
+NOTIFY pgrst, 'reload schema';
