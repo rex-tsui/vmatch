@@ -28,7 +28,9 @@ describe('feedback pages', () => {
   it('validates, saves, reloads and edits a submission, and shows it to the coordinator', async () => {
     const storage = storageFor()
     open('/volunteer/feedback', storage)
-    expect(await screen.findByLabelText('Activity')).toHaveValue('pantry-packing')
+    expect(await screen.findByLabelText('Activity')).toHaveValue('')
+    expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Activity'), { target: { value: 'pantry-packing' } })
     fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
     expect(screen.getByText('Please select an overall rating.')).toBeInTheDocument()
     for (const [name, answer] of [
@@ -63,6 +65,21 @@ describe('feedback pages', () => {
     expect(screen.getByText('Prioritise review')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { expanded: false }))
     expect(screen.getByText('A longer briefing')).toBeInTheDocument()
+  })
+
+  it('requires an explicit eligible activity selection even with an activity URL parameter', async () => {
+    open('/volunteer/feedback?activity=pantry-packing', storageFor())
+    const activity = await screen.findByLabelText('Activity')
+    expect(activity).toHaveValue('')
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
+    expect(within(activity).getAllByRole('option').map((option) => option.value)).toEqual(['', 'pantry-packing'])
+    fireEvent.change(activity, { target: { value: 'pantry-packing' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'What could we improve?' }), { target: { value: 'Old activity notes' } })
+    fireEvent.change(activity, { target: { value: '' } })
+    expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
+    fireEvent.change(activity, { target: { value: 'pantry-packing' } })
+    expect(screen.getByRole('textbox', { name: 'What could we improve?' })).toHaveValue('')
   })
 
   it('keeps another volunteer’s feedback private', async () => {

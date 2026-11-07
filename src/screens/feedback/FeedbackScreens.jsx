@@ -27,7 +27,6 @@ export function FeedbackForm() {
   const { feedback, session } = useAuth()
   const [params] = useSearchParams()
   const reference = params.get('edit')
-  const requestedActivity = params.get('activity') || ''
   const navigate = useNavigate()
   const [state, setState] = useState({ loading: true, error: '', activities: [], activityId: '', form: initialForm })
   const [errors, setErrors] = useState({})
@@ -43,10 +42,18 @@ export function FeedbackForm() {
         const record = reference ? records.find((row) => row.submission_reference === reference) : null
         if (reference && !record) throw new Error('Saved feedback not found.')
         if (record && !activities.some((row) => row.id === record.activity_id)) activities.push({ id: record.activity_id, title: record.activity_title })
-        if (active) setState({ loading: false, error: '', activities, activityId: record?.activity_id || requestedActivity || activities[0]?.id || '', form: record ? { ...initialForm, ...record } : { ...initialForm } })
+        if (active) setState({ loading: false, error: '', activities, activityId: record?.activity_id || '', form: record ? { ...initialForm, ...record } : { ...initialForm } })
       }).catch((error) => { if (active) setState((value) => ({ ...value, loading: false, error: error.message })) })
     return () => { active = false }
-  }, [feedback, session, reference, requestedActivity, attempt])
+  }, [feedback, session, reference, attempt])
+
+  const hasSelectedActivity = state.activities.some((row) => row.id === state.activityId)
+
+  function selectActivity(activityId) {
+    setState((current) => ({ ...current, activityId, form: { ...initialForm } }))
+    setErrors({})
+    setSaveError('')
+  }
 
   function updateField(field, value) {
     setState((current) => ({ ...current, form: { ...current.form, [field]: value } }))
@@ -76,20 +83,23 @@ export function FeedbackForm() {
   }
 
   return <FeedbackFrame>
-    <div className="mobile-page-intro"><p>Activity feedback</p><h1>{reference ? 'Edit your feedback' : 'Tell us about your experience'}</h1><span>Answer all required selections. Written comments are optional.</span></div>
+    <div className="mobile-page-intro"><p>Activity feedback</p><h1>{reference ? 'Edit your feedback' : 'Tell us about your experience'}</h1><span>{reference ? 'Update your answers for the activity shown below.' : 'First, choose an activity you have applied to. Then tell us about your experience.'}</span></div>
     {state.loading ? <p role="status">Loading feedback…</p> : state.error ? <LoadError error={state.error} retry={() => setAttempt((value) => value + 1)} /> : !state.activities.length ? <p>No activities available for feedback. You can leave feedback for an activity you have applied to.</p> :
       <form onSubmit={submit} noValidate>
         <label className="dashboard-label" htmlFor="feedback-activity">Activity</label>
-        <select id="feedback-activity" className="dashboard-select mb-5" disabled={Boolean(reference) || saving} value={state.activityId} onChange={(event) => setState((current) => ({ ...current, activityId: event.target.value }))}>
+        <select id="feedback-activity" className="dashboard-select mb-5" required disabled={Boolean(reference) || saving} value={state.activityId} onChange={(event) => selectActivity(event.target.value)}>
           <option value="">Choose an activity</option>
           {state.activities.map((row) => <option key={row.id} value={row.id}>{row.title}</option>)}
         </select>
+        {!hasSelectedActivity ? <p role="status">Choose your activity above to start the feedback form.</p> : <>
+        <p className="mb-4 text-sm text-[#6B7280]">Answer all required selections. Written comments are optional.</p>
         {Object.values(errors).some(Boolean) && <p role="alert" className="mb-4">Please complete the highlighted questions. {errors.activity}</p>}
         <fieldset disabled={saving}>
           <AllFeedbackQuestions form={state.form} errors={errors} updateField={updateField} togglePreference={(value) => updateField('future_preferences', state.form.future_preferences.includes(value) ? state.form.future_preferences.filter((item) => item !== value) : [...state.form.future_preferences, value])} idPrefix="feedback-form" />
         </fieldset>
         {saveError && <p role="alert">{saveError}</p>}
         <button type="submit" className="nav-button nav-button-primary mt-4 w-full" disabled={saving}>{saving ? 'Saving…' : reference ? 'Save Changes' : 'Submit Feedback'}</button>
+        </>}
       </form>}
   </FeedbackFrame>
 }
