@@ -23,3 +23,7 @@ Without both keys, the pages show an explicit demo notice and use the existing s
 No Supabase credentials were available during implementation. The live migration and database access policies require verification in the target Supabase project; automated persistence tests use the local adapter and a mocked Supabase client.
 
 The feedback tests cover submit → reload → edit → coordinator review, wrong-role redirects, duplicate prevention, ownership checks, retry after a read error, and Supabase read/write payloads. The existing timetable suite also fails on the original repository baseline; existing lint errors are in `RequireRole.jsx`, `applicationsApi.js` and `CoordinatorTimetable.jsx`. Those files are outside this change.
+
+## Database permission errors
+
+An authenticated read against the Supabase project configured in the active Desktop copy confirmed that activities are readable but `volunteer_feedback` returns `42501: permission denied for table volunteer_feedback`. Run the complete `supabase/volunteer-feedback.sql` migration in that project's SQL Editor to install both the authenticated grants and ownership policies. Do not grant anonymous access or disable RLS. No remote schema or feedback records were changed during this diagnosis. Live feedback submission and editing still need verification after the migration is applied.

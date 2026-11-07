@@ -73,10 +73,12 @@ export function createSupabaseFeedback(client) {
     if (error || data?.user?.id !== session.id) throw new Error('Sign in again to open feedback.')
     return data.user
   }
-  function check(error) {
+  function check(error, resource = 'Feedback') {
     if (!error) return
     if (error.code === '23505') throw new Error('Feedback already exists for this activity. Edit your saved feedback instead.')
-    throw new Error('Feedback could not be loaded or saved. Please try again. Check that the feedback database migration has been installed.')
+    if (error.code === '42501') throw new Error(`${resource} access was denied by the database. Please ask the project administrator to check permissions.`)
+    if (error.code === '42P01' || error.code === 'PGRST205') throw new Error(`${resource} has not been set up in the database yet. Please contact the project administrator.`)
+    throw new Error(`${resource} could not be loaded or saved. Please try again.`)
   }
   return {
     mode: 'supabase',
@@ -88,7 +90,7 @@ export function createSupabaseFeedback(client) {
       else {
         requireRole(session, 'coordinator')
         const { data, error } = await client.from('organisation').select('organisation_id').eq('profile_id', user.id).single()
-        check(error)
+        check(error, 'Organization')
         query = query.eq('activity.organisation_id', data.organisation_id)
       }
       const { data, error } = await query.order('created_at', { ascending: true })
@@ -98,7 +100,7 @@ export function createSupabaseFeedback(client) {
     async eligibleActivities(session) {
       const user = await userFor(session, 'volunteer')
       const { data, error } = await client.from('application').select('activity:activity_id(activity_id, title)').eq('profile_id', user.id)
-      check(error)
+      check(error, 'Activities')
       return (data || []).filter((row) => row.activity).map((row) => ({ id: row.activity.activity_id, title: row.activity.title }))
     },
     async save(session, activityId, form, reference = null) {
