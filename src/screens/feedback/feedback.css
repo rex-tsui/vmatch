@@ -13,6 +13,8 @@
 .feedback-page .activity-picker-description { margin: 12px 0 24px; color: #6b7280; font-size: 14px; line-height: 1.5; }
 .feedback-page .activity-picker-card .dashboard-label { text-align: left; }
 .feedback-page .feedback-change-activity { display: inline-block; margin-bottom: 20px; color: #0f766e; font-size: 14px; font-weight: 600; cursor: pointer; }
+.feedback-page .feedback-success-check { display: block; margin: 0 auto 24px; }
+.feedback-page .feedback-submission-success:focus { outline: none; }
 .feedback-page .question-block[aria-invalid='true'] { border-color: #b91c1c; }
 .feedback-page .question-block:focus { outline: 2px solid #b91c1c; outline-offset: 2px; }
 .feedback-page .mobile-page-intro {

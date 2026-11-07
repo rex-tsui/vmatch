@@ -51,7 +51,7 @@ describe('feedback pages', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Not tired' }))
     expect(screen.queryByText(validationMessages.fatigue_level)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
-    expect(await screen.findByText('Feedback saved successfully!')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Feedback submitted successfully!' })).toBeInTheDocument()
   })
 
   it('validates, saves, reloads and edits a submission, and shows it to the coordinator', async () => {
@@ -70,7 +70,10 @@ describe('feedback pages', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'More rest breaks' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'What could we improve?' }), { target: { value: 'More breaks please' } })
     fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
-    expect(await screen.findByText('Feedback saved successfully!')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Feedback submitted successfully!' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Saved answers' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'View feedback' }))
     expect(await screen.findByText('More breaks please')).toBeInTheDocument()
 
     cleanup()
@@ -82,7 +85,8 @@ describe('feedback pages', () => {
     expect(comment).toHaveValue('More breaks please')
     fireEvent.change(comment, { target: { value: 'A longer briefing' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
-    expect(await screen.findByText('Feedback saved successfully!')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Feedback updated successfully!' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'View feedback' }))
     expect(await screen.findByText('A longer briefing')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Submitted feedback (1)' })).toBeInTheDocument()
 
@@ -176,5 +180,17 @@ describe('feedback pages', () => {
     fail = false
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('No saved feedback yet.')).toBeInTheDocument()
+  })
+
+  it('keeps answers and shows an error instead of a success screen when saving fails', async () => {
+    const accounts = createLocalAccounts(storageFor())
+    accounts.feedback.list = async () => [{ ...completedAnswers, activity_id: 'pantry-packing', activity_title: 'Community pantry packing', submission_reference: 'saved-feedback' }]
+    accounts.feedback.save = async () => { throw new Error('Could not save feedback') }
+    render(<MemoryRouter initialEntries={['/volunteer/feedback?edit=saved-feedback']}><AuthProvider accounts={accounts}><AppRoutes /></AuthProvider></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Changes' }))
+    expect(await screen.findByText('Could not save feedback')).toHaveAttribute('role', 'alert')
+    expect(screen.queryByText('Feedback updated successfully!')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'View feedback' })).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'What could we improve?' })).toHaveValue('More breaks please')
   })
 })

@@ -51,10 +51,19 @@ export function FeedbackForm() {
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [savedRecord, setSavedRecord] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const submitting = useRef(false)
   const formRef = useRef(null)
   const focusValidationError = useRef(false)
+  const successRef = useRef(null)
+
+  useEffect(() => {
+    if (!savedRecord) return
+    const main = successRef.current?.closest('main')
+    if (main) main.scrollTop = 0
+    successRef.current?.focus({ preventScroll: true })
+  }, [savedRecord])
 
   useEffect(() => {
     if (!focusValidationError.current) return
@@ -103,7 +112,7 @@ export function FeedbackForm() {
     setSaveError('')
     try {
       const record = await feedback.save(session, state.activityId, state.form, reference)
-      navigate(`/volunteer/feedback/review?reference=${encodeURIComponent(record.submission_reference)}&saved=1`)
+      setSavedRecord(record)
     } catch (error) {
       setSaveError(error.message)
     } finally {
@@ -111,6 +120,22 @@ export function FeedbackForm() {
       setSaving(false)
     }
   }
+
+  if (savedRecord) return <FeedbackFrame selecting>
+    <div className="activity-picker-stage">
+      <section className="activity-picker-card feedback-submission-success" ref={successRef} tabIndex={-1} aria-labelledby="feedback-success-title">
+        <div role="status">
+          <svg className="feedback-success-check" aria-hidden="true" width="96" height="96" viewBox="0 0 96 96" fill="none">
+            <circle cx="48" cy="48" r="46" fill="#DCFCE7" />
+            <path d="M25 49L41 65L72 33" stroke="#15803D" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <h1 id="feedback-success-title">{reference ? 'Feedback updated successfully!' : 'Feedback submitted successfully!'}</h1>
+          <p className="activity-picker-description">Thank you for sharing your experience.</p>
+        </div>
+        <button type="button" className="nav-button nav-button-primary w-full" onClick={() => navigate(`/volunteer/feedback/review?reference=${encodeURIComponent(savedRecord.submission_reference)}`)}>View feedback</button>
+      </section>
+    </div>
+  </FeedbackFrame>
 
   return <FeedbackFrame selecting={!hasSelectedActivity}>
     {state.loading ? <p role="status">Loading feedback…</p> : state.error ? <LoadError error={state.error} retry={() => setAttempt((value) => value + 1)} /> : !hasSelectedActivity ?
