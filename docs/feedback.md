@@ -10,6 +10,8 @@ These three independent pages use the layouts supplied in `Volunteer_Feedback_Th
 
 Sign in with the appropriate role, then open the URL directly. New feedback starts with an empty Activity selector listing only activities the volunteer has applied to. Questions and Submit appear only after an explicit selection, including when the URL contains `?activity=ACTIVITY_ID`. Switching the activity clears unsaved answers. Editing existing feedback keeps its original activity fixed. The project currently uses applications as eligibility evidence; it does not yet record confirmed attendance. The form and review pages link to each other. Each volunteer submits once per activity; subsequent changes use Edit Feedback.
 
+The coordinator overview also starts with an empty Activity selector. Statistics and individual feedback remain hidden until an activity is selected. Changing or clearing the selection closes any expanded answers and displays only feedback for the selected activity.
+
 ## Database setup
 
 For an existing database, run **only** `supabase/volunteer-feedback.sql` in Supabase SQL Editor. The SQL dumps supplied as context are not migrations and must not be executed. For a new project, run `supabase/setup.sql` first, then `supabase/volunteer-feedback.sql`.

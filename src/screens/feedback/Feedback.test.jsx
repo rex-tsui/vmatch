@@ -90,10 +90,42 @@ describe('feedback pages', () => {
     storage.setItem('vmatch.session', 'coordinator-neighbourhood')
     open('/organisation/feedback', storage)
     expect(await screen.findByRole('heading', { name: 'Feedback overview' })).toBeInTheDocument()
+    const activitySelector = await screen.findByLabelText('Activity')
+    expect(activitySelector).toHaveValue('')
+    expect(screen.queryByText('Average satisfaction')).not.toBeInTheDocument()
+    fireEvent.change(activitySelector, { target: { value: 'pantry-packing' } })
     expect(await screen.findByText('5.0 / 5')).toBeInTheDocument()
     expect(screen.getByText('Prioritise review')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { expanded: false }))
     expect(screen.getByText('A longer briefing')).toBeInTheDocument()
+  })
+
+  it('shows coordinator feedback only after selecting an activity and clears details when switching', async () => {
+    const accounts = createLocalAccounts(storageFor('coordinator-neighbourhood'))
+    accounts.feedback.list = async () => [
+      { ...completedAnswers, activity_id: 'pantry-packing', activity_title: 'Community pantry packing', submission_reference: 'pantry-feedback', submitted_at: '2026-11-01T10:00:00Z', improvement_feedback: 'Pantry comment' },
+      { ...completedAnswers, activity_id: 'greener-neighbourhood', activity_title: 'Grow a greener neighbourhood', submission_reference: 'garden-feedback', submitted_at: '2026-11-01T10:00:00Z', overall_satisfaction: 2, improvement_feedback: 'Garden comment' },
+    ]
+    render(<MemoryRouter initialEntries={['/organisation/feedback']}><AuthProvider accounts={accounts}><AppRoutes /></AuthProvider></MemoryRouter>)
+    const selector = await screen.findByLabelText('Activity')
+    expect(selector).toHaveValue('')
+    expect(screen.queryByText('Total submissions')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Individual feedback' })).not.toBeInTheDocument()
+    fireEvent.change(selector, { target: { value: 'pantry-packing' } })
+    expect(screen.getByText('5.0 / 5')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /pantry-feedback/ }))
+    expect(screen.getByText('Pantry comment')).toBeInTheDocument()
+    expect(screen.queryByText('Garden comment')).not.toBeInTheDocument()
+    fireEvent.change(selector, { target: { value: 'greener-neighbourhood' } })
+    expect(screen.getByText('2.0 / 5')).toBeInTheDocument()
+    expect(screen.queryByText('Pantry comment')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /garden-feedback/ })).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(screen.getByRole('button', { name: /garden-feedback/ }))
+    expect(screen.getByText('Garden comment')).toBeInTheDocument()
+    fireEvent.change(selector, { target: { value: '' } })
+    expect(screen.queryByText('Total submissions')).not.toBeInTheDocument()
+    expect(screen.queryByText('Garden comment')).not.toBeInTheDocument()
+    expect(screen.getByText('Choose an activity above to view its feedback.')).toBeInTheDocument()
   })
 
   it('requires an explicit eligible activity selection even with an activity URL parameter', async () => {

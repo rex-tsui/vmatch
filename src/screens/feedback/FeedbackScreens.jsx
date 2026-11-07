@@ -144,7 +144,7 @@ export function FeedbackDashboard() {
   const [selected, setSelected] = useState('')
   const [expandedRecord, setExpandedRecord] = useState(null)
   const ids = [...new Set(records.map((row) => row.activity_id))]
-  const activity = ids.includes(selected) ? selected : ids[0] || ''
+  const activity = ids.includes(selected) ? selected : ''
   const rows = records.filter((row) => row.activity_id === activity)
   const average = rows.length ? (rows.reduce((total, row) => total + row.overall_satisfaction, 0) / rows.length).toFixed(1) : '—'
   const distribution = (field) => rows.reduce((counts, row) => {
