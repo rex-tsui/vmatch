@@ -1,26 +1,16 @@
 
-export default function CoordinatorDashboardPage({ selectedActivity, setSelectedActivity, setExpandedRecord, activityIds, dashboardRecords, activityRecords, averageSatisfaction, distribution, expandedRecord, summaryLabels, formatAnswer }) {
+export default function CoordinatorDashboardPage({ selectedActivity, setSelectedActivity, setExpandedRecord, dashboardRecords, activityRecords, averageSatisfaction, distribution, expandedRecord, summaryLabels, formatAnswer }) {
   return (
     <>
-              <label className="dashboard-label" htmlFor="activity-selector">Activity</label>
-              <select
-                id="activity-selector"
-                className="dashboard-select"
-                value={selectedActivity}
-                onChange={(event) => {
-                  setSelectedActivity(event.target.value)
+              <button
+                type="button"
+                className="feedback-change-activity"
+                onClick={() => {
+                  setSelectedActivity('')
                   setExpandedRecord(null)
                 }}
-              >
-                <option value="">Choose an activity</option>
-                {activityIds.map((activity) => (
-                  <option key={activity} value={activity}>
-                    {dashboardRecords.find((record) => record.activity_id === activity)?.activity_title || activity} ({dashboardRecords.filter((record) => record.activity_id === activity).length})
-                  </option>
-                ))}
-              </select>
-              {!selectedActivity ? <p className="mt-4 text-sm text-[#6B7280]" role="status">Choose an activity above to view its feedback.</p> : <>
-              <h1 className="activity-name">{dashboardRecords.find((record) => record.activity_id === selectedActivity)?.activity_title || selectedActivity}</h1>
+              >Change activity</button>
+              <h2 className="activity-name">{dashboardRecords.find((record) => record.activity_id === selectedActivity)?.activity_title || selectedActivity}</h2>
 
               <div className="dashboard-metrics">
                 <article><span>Total submissions</span><strong>{activityRecords.length}</strong></article>
@@ -78,7 +68,6 @@ export default function CoordinatorDashboardPage({ selectedActivity, setSelected
                 </div>
               </section>
               <p className="indicator-disclaimer">Indicators highlight responses for coordinator review only. They do not diagnose burnout or automatically change schedules.</p>
-              </>}
     </>
   )
 }

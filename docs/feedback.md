@@ -8,9 +8,9 @@ These three independent pages use the layouts supplied in `Volunteer_Feedback_Th
 | `/volunteer/feedback/review` | Volunteer | Reload, view and edit own submissions |
 | `/organisation/feedback` | Coordinator | View own organisation’s feedback, averages, distributions and individual answers |
 
-Sign in with the appropriate role, then open the URL directly. New feedback starts with an empty Activity selector listing only activities the volunteer has applied to. Questions and Submit appear only after an explicit selection, including when the URL contains `?activity=ACTIVITY_ID`. Switching the activity clears unsaved answers. Editing existing feedback keeps its original activity fixed. The project currently uses applications as eligibility evidence; it does not yet record confirmed attendance. The form and review pages link to each other. Each volunteer submits once per activity; subsequent changes use Edit Feedback.
+Sign in with the appropriate role, then open the URL directly. New feedback starts with a separate, centrally positioned activity selection screen listing only activities the volunteer has applied to. Questions and Submit appear only after an explicit selection, including when the URL contains `?activity=ACTIVITY_ID`. Selecting an activity opens the question screen. Change activity returns to the selection screen and clears unsaved answers. Editing existing feedback keeps its original activity fixed. The project currently uses applications as eligibility evidence; it does not yet record confirmed attendance. The form and review pages link to each other. Each volunteer submits once per activity; subsequent changes use Edit Feedback.
 
-The coordinator overview also starts with an empty Activity selector. Statistics and individual feedback remain hidden until an activity is selected. Changing or clearing the selection closes any expanded answers and displays only feedback for the selected activity.
+The coordinator overview also starts with a separate, centrally positioned activity selection screen. Selecting an activity opens its statistics and individual feedback. Change activity closes any expanded answers and returns to the selection screen.
 
 ## Database setup
 

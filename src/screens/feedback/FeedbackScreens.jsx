@@ -7,9 +7,9 @@ import FeedbackReviewPage from './FeedbackReviewPage.jsx'
 import CoordinatorDashboardPage from './CoordinatorDashboardPage.jsx'
 import './feedback.css'
 
-function FeedbackFrame({ children }) {
+function FeedbackFrame({ children, selecting = false }) {
   const { feedback, session } = useAuth()
-  return <div className="feedback-page">
+  return <div className={`feedback-page${selecting ? ' is-selecting' : ''}`}>
     {session.role === 'volunteer' && <nav className="feedback-links" aria-label="Feedback pages">
       <Link to="/volunteer/feedback">Submit feedback</Link>
       <Link to="/volunteer/feedback/review">My feedback</Link>
@@ -21,6 +21,25 @@ function FeedbackFrame({ children }) {
 
 function LoadError({ error, retry }) {
   return <div role="alert"><p>{error}</p><button type="button" className="nav-button nav-button-secondary" onClick={retry}>Try again</button></div>
+}
+
+function ActivityPicker({ title, description, activities, onSelect, emptyMessage }) {
+  return <div className="activity-picker-stage">
+    <section className="activity-picker-card" aria-labelledby="activity-picker-heading">
+      <p className="activity-picker-eyebrow">Activity feedback</p>
+      <h1 id="activity-picker-heading">{title}</h1>
+      <p className="activity-picker-description">{description}</p>
+      {activities.length ? <>
+        <label className="dashboard-label" htmlFor="feedback-activity">Activity</label>
+        <select id="feedback-activity" className="dashboard-select" value="" onChange={(event) => {
+          if (activities.some((activity) => activity.id === event.target.value)) onSelect(event.target.value)
+        }}>
+          <option value="">Choose an activity</option>
+          {activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.title}</option>)}
+        </select>
+      </> : <p role="status">{emptyMessage}</p>}
+    </section>
+  </div>
 }
 
 export function FeedbackForm() {
@@ -93,16 +112,12 @@ export function FeedbackForm() {
     }
   }
 
-  return <FeedbackFrame>
-    <div className="mobile-page-intro"><p>Activity feedback</p><h1>{reference ? 'Edit your feedback' : 'Tell us about your experience'}</h1><span>{reference ? 'Update your answers for the activity shown below.' : 'First, choose an activity you have applied to. Then tell us about your experience.'}</span></div>
-    {state.loading ? <p role="status">Loading feedback…</p> : state.error ? <LoadError error={state.error} retry={() => setAttempt((value) => value + 1)} /> : !state.activities.length ? <p>No activities available for feedback. You can leave feedback for an activity you have applied to.</p> :
+  return <FeedbackFrame selecting={!hasSelectedActivity}>
+    {state.loading ? <p role="status">Loading feedback…</p> : state.error ? <LoadError error={state.error} retry={() => setAttempt((value) => value + 1)} /> : !hasSelectedActivity ?
+      <ActivityPicker title="Choose an activity" description="Select an activity you have applied to before giving feedback." activities={state.activities} onSelect={selectActivity} emptyMessage="No activities available for feedback. You can leave feedback for an activity you have applied to." /> : <>
+      <div className="mobile-page-intro"><p>Activity feedback</p><h1>{reference ? 'Edit your feedback' : 'Tell us about your experience'}</h1><span>{state.activities.find((activity) => activity.id === state.activityId)?.title}</span></div>
+      {reference ? <Link className="feedback-change-activity" to="/volunteer/feedback/review">Back to my feedback</Link> : <button type="button" className="feedback-change-activity" disabled={saving} onClick={() => selectActivity('')}>Change activity</button>}
       <form ref={formRef} onSubmit={submit} noValidate>
-        <label className="dashboard-label" htmlFor="feedback-activity">Activity</label>
-        <select id="feedback-activity" className="dashboard-select mb-5" required disabled={Boolean(reference) || saving} value={state.activityId} onChange={(event) => selectActivity(event.target.value)}>
-          <option value="">Choose an activity</option>
-          {state.activities.map((row) => <option key={row.id} value={row.id}>{row.title}</option>)}
-        </select>
-        {!hasSelectedActivity ? <p role="status">Choose your activity above to start the feedback form.</p> : <>
         <p className="mb-4 text-sm text-[#6B7280]">Answer all required selections. Written comments are optional.</p>
         {Object.values(errors).some(Boolean) && <p role="alert" className="mb-4 text-sm font-semibold text-[#B91C1C]">Please answer the questions marked in red below. {errors.activity}</p>}
         <fieldset disabled={saving}>
@@ -110,8 +125,7 @@ export function FeedbackForm() {
         </fieldset>
         {saveError && <p role="alert">{saveError}</p>}
         <button type="submit" className="nav-button nav-button-primary mt-4 w-full" disabled={saving}>{saving ? 'Saving…' : reference ? 'Save Changes' : 'Submit Feedback'}</button>
-        </>}
-      </form>}
+      </form></>}
   </FeedbackFrame>
 }
 
@@ -152,8 +166,11 @@ export function FeedbackDashboard() {
     counts[answer] = (counts[answer] || 0) + 1
     return counts
   }, {})
-  return <FeedbackFrame>
-    <div className="mobile-page-intro"><p>Organization</p><h1>Feedback overview</h1><span>Review feedback for your organization’s activities.</span></div>
-    {loading ? <p role="status">Loading feedback…</p> : error ? <LoadError error={error} retry={retry} /> : !records.length ? <p>No feedback has been submitted for your organization yet.</p> : <CoordinatorDashboardPage selectedActivity={activity} setSelectedActivity={setSelected} setExpandedRecord={setExpandedRecord} activityIds={ids} dashboardRecords={records} activityRecords={rows} averageSatisfaction={average} distribution={distribution} expandedRecord={expandedRecord} summaryLabels={summaryLabels} formatAnswer={formatAnswer} />}
+  return <FeedbackFrame selecting={!activity}>
+    {loading ? <p role="status">Loading feedback…</p> : error ? <LoadError error={error} retry={retry} /> : !activity ?
+      <ActivityPicker title="Feedback overview" description="Choose an activity to view its feedback." activities={ids.map((id) => ({ id, title: records.find((record) => record.activity_id === id)?.activity_title || id }))} onSelect={(id) => { setSelected(id); setExpandedRecord(null) }} emptyMessage="No feedback has been submitted for your organization yet." /> : <>
+      <div className="mobile-page-intro"><p>Organization</p><h1>Feedback overview</h1><span>Review feedback for your organization’s activities.</span></div>
+      <CoordinatorDashboardPage selectedActivity={activity} setSelectedActivity={setSelected} setExpandedRecord={setExpandedRecord} dashboardRecords={records} activityRecords={rows} averageSatisfaction={average} distribution={distribution} expandedRecord={expandedRecord} summaryLabels={summaryLabels} formatAnswer={formatAnswer} />
+    </>}
   </FeedbackFrame>
 }

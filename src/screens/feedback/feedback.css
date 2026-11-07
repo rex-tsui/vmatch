@@ -5,6 +5,14 @@
 }
 .feedback-page .feedback-links { display: flex; gap: 16px; margin-bottom: 20px; color: #0f766e; }
 .feedback-page dd { white-space: pre-wrap; }
+.feedback-page.is-selecting { display: flex; flex: 1; flex-direction: column; }
+.feedback-page .activity-picker-stage { display: grid; flex: 1; min-height: 280px; place-items: center; padding-block: 24px; }
+.feedback-page .activity-picker-card { width: 100%; max-width: 360px; border: 1px solid #d1d5db; border-radius: 16px; background: #fff; padding: 28px 20px; text-align: center; }
+.feedback-page .activity-picker-eyebrow { margin-bottom: 8px; color: #0f766e; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.feedback-page .activity-picker-card h1 { font-size: 24px; font-weight: 700; line-height: 1.3; }
+.feedback-page .activity-picker-description { margin: 12px 0 24px; color: #6b7280; font-size: 14px; line-height: 1.5; }
+.feedback-page .activity-picker-card .dashboard-label { text-align: left; }
+.feedback-page .feedback-change-activity { display: inline-block; margin-bottom: 20px; color: #0f766e; font-size: 14px; font-weight: 600; cursor: pointer; }
 .feedback-page .question-block[aria-invalid='true'] { border-color: #b91c1c; }
 .feedback-page .question-block:focus { outline: 2px solid #b91c1c; outline-offset: 2px; }
 .feedback-page .mobile-page-intro {
