@@ -43,12 +43,12 @@ export function AllFeedbackQuestions({ form, errors = {}, updateField, togglePre
         />
       </Question>
 
-      <Question idPrefix={idPrefix} number="9" title="What did you like most about the activity?" optional>
-        <TextAreaField id={`${idPrefix}-positive-feedback`} value={form.positive_feedback} onChange={(value) => updateField('positive_feedback', value)} />
+      <Question idPrefix={idPrefix} number="9" title="What did you like most about the activity?" error={errors.positive_feedback} optional>
+        <TextAreaField id={`${idPrefix}-positive-feedback`} value={form.positive_feedback} error={errors.positive_feedback} onChange={(value) => updateField('positive_feedback', value)} />
       </Question>
 
-      <Question idPrefix={idPrefix} number="10" title="What could we improve?" optional>
-        <TextAreaField id={`${idPrefix}-improvement-feedback`} value={form.improvement_feedback} onChange={(value) => updateField('improvement_feedback', value)} />
+      <Question idPrefix={idPrefix} number="10" title="What could we improve?" error={errors.improvement_feedback} optional>
+        <TextAreaField id={`${idPrefix}-improvement-feedback`} value={form.improvement_feedback} error={errors.improvement_feedback} onChange={(value) => updateField('improvement_feedback', value)} />
       </Question>
 
       <Question idPrefix={idPrefix} number="11" title="Would you like the coordinator to follow up with you?" error={errors.coordinator_follow_up}>

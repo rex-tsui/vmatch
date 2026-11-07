@@ -17,7 +17,7 @@ const StarIcon = ({ filled = false, size = 17 }) => (
 export function FieldError({ id, message }) {
   if (!message) return null
   return (
-    <p id={id} className="mt-3 flex items-center gap-2 text-sm font-semibold text-[#9a3d42]" role="alert">
+    <p id={id} className="mt-3 flex items-center gap-2 text-sm font-semibold text-[#B91C1C]" role="alert">
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <circle cx="12" cy="12" r="9" />
         <path d="M12 7v6M12 17h.01" />
@@ -32,7 +32,7 @@ export function Question({ number, title, error, children, idPrefix = 'question'
   const errorId = `${idPrefix}-${number}-error`
 
   return (
-    <fieldset className="question-block" aria-describedby={error ? errorId : undefined}>
+    <fieldset className="question-block" aria-labelledby={titleId} aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined} tabIndex={error ? -1 : undefined}>
       <legend id={titleId} className="w-full">
         <span className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#6B7280]">
           Question {number}

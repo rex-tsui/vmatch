@@ -5,6 +5,8 @@
 }
 .feedback-page .feedback-links { display: flex; gap: 16px; margin-bottom: 20px; color: #0f766e; }
 .feedback-page dd { white-space: pre-wrap; }
+.feedback-page .question-block[aria-invalid='true'] { border-color: #b91c1c; }
+.feedback-page .question-block:focus { outline: 2px solid #b91c1c; outline-offset: 2px; }
 .feedback-page .mobile-page-intro {
   margin-bottom: 1.25rem;
 }

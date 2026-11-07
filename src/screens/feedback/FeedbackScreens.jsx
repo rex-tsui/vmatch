@@ -34,6 +34,16 @@ export function FeedbackForm() {
   const [saveError, setSaveError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const submitting = useRef(false)
+  const formRef = useRef(null)
+  const focusValidationError = useRef(false)
+
+  useEffect(() => {
+    if (!focusValidationError.current) return
+    focusValidationError.current = false
+    const firstError = formRef.current?.querySelector('.question-block[aria-invalid="true"]')
+    firstError?.scrollIntoView?.({ block: 'start' })
+    firstError?.focus({ preventScroll: true })
+  }, [errors])
 
   useEffect(() => {
     let active = true
@@ -66,6 +76,7 @@ export function FeedbackForm() {
     if (submitting.current) return
     const nextErrors = validateFeedback(state.form)
     if (!state.activities.some((row) => row.id === state.activityId)) nextErrors.activity = 'Choose an activity you have applied to.'
+    focusValidationError.current = Object.keys(nextErrors).length > 0
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
     submitting.current = true
@@ -85,7 +96,7 @@ export function FeedbackForm() {
   return <FeedbackFrame>
     <div className="mobile-page-intro"><p>Activity feedback</p><h1>{reference ? 'Edit your feedback' : 'Tell us about your experience'}</h1><span>{reference ? 'Update your answers for the activity shown below.' : 'First, choose an activity you have applied to. Then tell us about your experience.'}</span></div>
     {state.loading ? <p role="status">Loading feedback…</p> : state.error ? <LoadError error={state.error} retry={() => setAttempt((value) => value + 1)} /> : !state.activities.length ? <p>No activities available for feedback. You can leave feedback for an activity you have applied to.</p> :
-      <form onSubmit={submit} noValidate>
+      <form ref={formRef} onSubmit={submit} noValidate>
         <label className="dashboard-label" htmlFor="feedback-activity">Activity</label>
         <select id="feedback-activity" className="dashboard-select mb-5" required disabled={Boolean(reference) || saving} value={state.activityId} onChange={(event) => selectActivity(event.target.value)}>
           <option value="">Choose an activity</option>
@@ -93,7 +104,7 @@ export function FeedbackForm() {
         </select>
         {!hasSelectedActivity ? <p role="status">Choose your activity above to start the feedback form.</p> : <>
         <p className="mb-4 text-sm text-[#6B7280]">Answer all required selections. Written comments are optional.</p>
-        {Object.values(errors).some(Boolean) && <p role="alert" className="mb-4">Please complete the highlighted questions. {errors.activity}</p>}
+        {Object.values(errors).some(Boolean) && <p role="alert" className="mb-4 text-sm font-semibold text-[#B91C1C]">Please answer the questions marked in red below. {errors.activity}</p>}
         <fieldset disabled={saving}>
           <AllFeedbackQuestions form={state.form} errors={errors} updateField={updateField} togglePreference={(value) => updateField('future_preferences', state.form.future_preferences.includes(value) ? state.form.future_preferences.filter((item) => item !== value) : [...state.form.future_preferences, value])} idPrefix="feedback-form" />
         </fieldset>

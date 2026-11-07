@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '../../App.jsx'
 import { AuthProvider } from '../../auth/AuthContext.jsx'
 import { createLocalAccounts } from '../../lib/accounts.js'
-import { initialForm } from '../../lib/feedbackFields.js'
+import { initialForm, validationMessages } from '../../lib/feedbackFields.js'
 
 function storageFor(id = 'volunteer-maya') {
   const data = new Map([['vmatch.session', id]])
@@ -25,6 +25,35 @@ const completedAnswers = {
 afterEach(cleanup)
 
 describe('feedback pages', () => {
+  it('marks every unanswered required question and focuses the first omission without losing answers', async () => {
+    const storage = storageFor()
+    open('/volunteer/feedback', storage)
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
+    for (const message of Object.values(validationMessages)) {
+      expect(screen.getByText(message)).toHaveAttribute('role', 'alert')
+    }
+    expect(document.querySelectorAll('.question-block[aria-invalid="true"]')).toHaveLength(9)
+    expect(screen.getByRole('group', { name: /How satisfied were you with the activity overall/ })).toHaveFocus()
+    expect(storage.getItem('vmatch.volunteer-feedback')).toBeNull()
+    for (const [name, answer] of [
+      ['Overall satisfaction rating', '5 out of 5 stars'], ['Instruction clarity', 'Clear'],
+      ['Workload', 'About right'], ['Support level', 'Sufficient'],
+      ['Skills utilisation', 'To a great extent'], ['Volunteer again', 'Yes'], ['Coordinator follow-up', 'No'],
+    ]) fireEvent.click(within(screen.getByRole('radiogroup', { name })).getByRole('radio', { name: answer }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'More rest breaks' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
+    expect(document.querySelectorAll('.question-block[aria-invalid="true"]')).toHaveLength(1)
+    expect(screen.getByRole('group', { name: /How tired did you feel after the activity/ })).toHaveFocus()
+    expect(screen.getByText(validationMessages.fatigue_level)).toHaveAttribute('role', 'alert')
+    expect(screen.getByRole('radio', { name: '5 out of 5 stars' })).toHaveAttribute('aria-checked', 'true')
+    expect(storage.getItem('vmatch.volunteer-feedback')).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Not tired' }))
+    expect(screen.queryByText(validationMessages.fatigue_level)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
+    expect(await screen.findByText('Feedback saved successfully!')).toBeInTheDocument()
+  })
+
   it('validates, saves, reloads and edits a submission, and shows it to the coordinator', async () => {
     const storage = storageFor()
     open('/volunteer/feedback', storage)
