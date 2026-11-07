@@ -1,3 +1,4 @@
+import { FeedbackForm, FeedbackReview, FeedbackDashboard } from './screens/feedback/FeedbackScreens.jsx'
 import { useLayoutEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext.jsx'
@@ -53,6 +54,8 @@ export function AppRoutes() {
       >
         <Route path="/volunteer/activities" element={<VolunteerActivities />} />
         <Route path="/volunteer/activities/:activityId" element={<VolunteerActivity />} />
+        <Route path="/volunteer/feedback" element={<FeedbackForm />} />
+        <Route path="/volunteer/feedback/review" element={<FeedbackReview />} />
         <Route path="/volunteer/profile" element={<VolunteerProfile />} />
         <Route path="/volunteer/profile/edit" element={<EditProfile />} />
         <Route path="/volunteer/timetable" element={<VolunteerTimetable />} />
@@ -72,6 +75,7 @@ export function AppRoutes() {
           </RequireRole>
         }
       >
+        <Route path="/organisation/feedback" element={<FeedbackDashboard />} />
         <Route path="/organisation" element={<OrganisationHome />} />
         <Route path="/organisation/edit" element={<EditOrganisation />} />
         <Route path="/organisation/activities" element={<CoordinatorActivities />} />

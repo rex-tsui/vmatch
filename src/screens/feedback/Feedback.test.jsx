@@ -1,0 +1,96 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it } from 'vitest'
+import { AppRoutes } from '../../App.jsx'
+import { AuthProvider } from '../../auth/AuthContext.jsx'
+import { createLocalAccounts } from '../../lib/accounts.js'
+import { initialForm } from '../../lib/feedbackFields.js'
+
+function storageFor(id = 'volunteer-maya') {
+  const data = new Map([['vmatch.session', id]])
+  return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, String(value)) }
+}
+
+function open(path, storage) {
+  render(<MemoryRouter initialEntries={[path]}><AuthProvider accounts={createLocalAccounts(storage)}><AppRoutes /></AuthProvider></MemoryRouter>)
+}
+
+const completedAnswers = {
+  ...initialForm, overall_satisfaction: 5, instruction_clarity: 'Clear', workload: 'Too heavy',
+  fatigue_level: 'Very tired', support_level: 'Sufficient', skills_utilisation: 'To a great extent',
+  volunteer_again: 'Yes', future_preferences: ['More rest breaks'], coordinator_follow_up: 'Yes',
+  positive_feedback: 'Friendly team', improvement_feedback: 'More breaks please',
+}
+
+afterEach(cleanup)
+
+describe('feedback pages', () => {
+  it('validates, saves, reloads and edits a submission, and shows it to the coordinator', async () => {
+    const storage = storageFor()
+    open('/volunteer/feedback', storage)
+    expect(await screen.findByLabelText('Activity')).toHaveValue('pantry-packing')
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
+    expect(screen.getByText('Please select an overall rating.')).toBeInTheDocument()
+    for (const [name, answer] of [
+      ['Overall satisfaction rating', '5 out of 5 stars'], ['Instruction clarity', 'Clear'],
+      ['Workload', 'Too heavy'], ['Fatigue level', 'Very tired'], ['Support level', 'Sufficient'],
+      ['Skills utilisation', 'To a great extent'], ['Volunteer again', 'Yes'], ['Coordinator follow-up', 'Yes'],
+    ]) fireEvent.click(within(screen.getByRole('radiogroup', { name })).getByRole('radio', { name: answer }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'More rest breaks' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'What could we improve?' }), { target: { value: 'More breaks please' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
+    expect(await screen.findByText('Feedback saved successfully!')).toBeInTheDocument()
+    expect(await screen.findByText('More breaks please')).toBeInTheDocument()
+
+    cleanup()
+    open('/volunteer/feedback/review', storage)
+    fireEvent.click(await screen.findByRole('button', { name: 'View Answers' }))
+    expect(screen.getByText('More breaks please')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Feedback' }))
+    const comment = await screen.findByRole('textbox', { name: 'What could we improve?' })
+    expect(comment).toHaveValue('More breaks please')
+    fireEvent.change(comment, { target: { value: 'A longer briefing' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+    expect(await screen.findByText('Feedback saved successfully!')).toBeInTheDocument()
+    expect(await screen.findByText('A longer briefing')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Submitted feedback (1)' })).toBeInTheDocument()
+
+    cleanup()
+    storage.setItem('vmatch.session', 'coordinator-neighbourhood')
+    open('/organisation/feedback', storage)
+    expect(await screen.findByRole('heading', { name: 'Feedback overview' })).toBeInTheDocument()
+    expect(await screen.findByText('5.0 / 5')).toBeInTheDocument()
+    expect(screen.getByText('Prioritise review')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+    expect(screen.getByText('A longer briefing')).toBeInTheDocument()
+  })
+
+  it('keeps another volunteer’s feedback private', async () => {
+    const storage = storageFor()
+    const accounts = createLocalAccounts(storage)
+    await accounts.feedback.save(await accounts.getSession(), 'pantry-packing', completedAnswers)
+    storage.setItem('vmatch.session', 'applicant-daniel')
+    expect(await accounts.feedback.list({ id: 'applicant-daniel', role: 'volunteer' })).toEqual([])
+  })
+
+  it.each([
+    ['/volunteer/feedback', 'coordinator-neighbourhood', 'Organization'],
+    ['/volunteer/feedback/review', 'coordinator-neighbourhood', 'Organization'],
+    ['/organisation/feedback', 'volunteer-maya', 'My profile'],
+  ])('redirects the wrong role from %s', async (path, id, heading) => {
+    open(path, storageFor(id))
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Feedback pages' })).not.toBeInTheDocument()
+  })
+
+  it('shows a loading failure and can retry', async () => {
+    const accounts = createLocalAccounts(storageFor())
+    let fail = true
+    accounts.feedback.list = async () => { if (fail) throw new Error('Connection lost'); return [] }
+    render(<MemoryRouter initialEntries={['/volunteer/feedback/review']}><AuthProvider accounts={accounts}><AppRoutes /></AuthProvider></MemoryRouter>)
+    expect(await screen.findByText('Connection lost')).toBeInTheDocument()
+    fail = false
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('No saved feedback yet.')).toBeInTheDocument()
+  })
+})
