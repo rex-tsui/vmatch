@@ -29,12 +29,6 @@ function CauseTags({ items }) {
   )
 }
 
-function availabilityLabel(choice) {
-  if (!choice.joining) return 'Not joining'
-  if (!choice.startTime || !choice.endTime) return 'Joining'
-  return `${formatTimeValue(choice.startTime)}–${formatTimeValue(choice.endTime)}`
-}
-
 export function Applicant() {
   const { activityId, profileId } = useParams()
   const { activities: activitiesApi } = useAuth()
@@ -87,8 +81,9 @@ export function Applicant() {
                 {profile.availability?.length ? (
                   <div className="flex flex-col gap-2">
                     {profile.availability.map((choice) => (
-                      <p key={choice.date}>
-                        {formatActivityDate(choice.date)} · {availabilityLabel(choice)}
+                      <p key={`${choice.date}:${choice.startTime}:${choice.endTime}`}>
+                        {formatActivityDate(choice.date)} · {formatTimeValue(choice.startTime)}–
+                        {formatTimeValue(choice.endTime)}
                       </p>
                     ))}
                   </div>
