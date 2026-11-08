@@ -1,12 +1,12 @@
 import { formatFeedbackDate } from '../../lib/feedbackFields.js'
-export default function FeedbackReviewPage({ records, selectedReference, onSelectRecord, onEdit, summaryLabels, formatAnswer }) {
+export default function FeedbackReviewPage({ records, selectedReference, onSelectRecord, onEdit, summaryLabels, formatAnswer, activitySelected = false }) {
   const selectedRecord = records.find((record) => record.submission_reference === selectedReference)
   return (
     <>
       <div className="mobile-page-intro">
         <p>My feedback</p>
         <h1>View saved feedback</h1>
-        <span>Select a submitted activity to see your answers and edit them.</span>
+        <span>{activitySelected ? 'View your answers for this activity and edit them.' : 'Select a submitted activity to see your answers and edit them.'}</span>
       </div>
       <section className="review-section">
         <div className="review-section-heading"><h2>Submitted feedback ({records.length})</h2></div>
