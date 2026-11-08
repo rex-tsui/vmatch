@@ -3,7 +3,7 @@ export default function CoordinatorDashboardPage({ activityTitle, selectedActivi
   return (
     <>
               <h2 className="activity-name">{activityTitle || dashboardRecords.find((record) => record.activity_id === selectedActivity)?.activity_title || 'Activity unavailable'}</h2>
-
+              {activityRecords.length === 0 ? <p role="status">No feedback has been submitted for this activity yet.</p> : <>
               <div className="dashboard-metrics">
                 <article><span>Total submissions</span><strong>{activityRecords.length}</strong></article>
                 <article><span>Average satisfaction</span><strong>{averageSatisfaction} / 5</strong></article>
@@ -24,7 +24,6 @@ export default function CoordinatorDashboardPage({ activityTitle, selectedActivi
 
               <section className="feedback-records">
                 <h2>Individual feedback</h2>
-                {activityRecords.length === 0 && <p role="status">No feedback has been submitted for this activity yet.</p>}
                 <div className="record-list">
                   {activityRecords.map((record, index) => (
                     <article className="record-item" key={`${record.submission_reference}-${index}`}>
@@ -45,7 +44,6 @@ export default function CoordinatorDashboardPage({ activityTitle, selectedActivi
                       {expandedRecord === index && (
                         <div className="record-detail">
                           <h3>Complete answers</h3>
-                          <p className="record-date">Submitted {formatFeedbackDate(record.submitted_at)}</p>
                           <dl>
                             {Object.keys(summaryLabels).map((field) => (
                               <div key={field}>
@@ -61,6 +59,7 @@ export default function CoordinatorDashboardPage({ activityTitle, selectedActivi
                 </div>
               </section>
               <p className="indicator-disclaimer">Indicators highlight responses for coordinator review only. They do not diagnose burnout or automatically change schedules.</p>
+              </>}
     </>
   )
 }
