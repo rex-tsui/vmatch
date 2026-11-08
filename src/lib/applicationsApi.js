@@ -1,4 +1,4 @@
-import { normalizeApplicationDates } from './applicationDates.js'
+import { normalizeApplicationTimeslots } from './applicationDates.js'
 
 function dateTimestamp(date, time = '00:00') {
   return `${date}T${time}:00.000Z`
@@ -10,6 +10,13 @@ function timestampDate(value) {
 
 function timestampTime(value) {
   return value ? String(value).slice(11, 16) : null
+}
+
+function compareAvailability(left, right) {
+  return (
+    left.date.localeCompare(right.date) ||
+    (left.startTime ?? '').localeCompare(right.startTime ?? '')
+  )
 }
 
 function mapApplicantProfileJson(data) {
@@ -29,22 +36,6 @@ function mapApplicantProfileJson(data) {
 }
 
 export function createSupabaseApplications(client) {
-  async function requireVolunteer() {
-    const { data } = await client.auth.getUser()
-    if (!data.user) {
-      throw new Error('Sign in to apply.')
-    }
-    const { data: profile } = await client
-      .from('profile')
-      .select('profile_role')
-      .eq('profile_id', data.user.id)
-      .single()
-    if (profile?.profile_role !== 'volunteer') {
-      throw new Error('Sign in as a volunteer to apply.')
-    }
-    return data.user
-  }
-
   return {
     async countForActivity(activityId) {
       const { data, error } = await client
@@ -60,7 +51,7 @@ export function createSupabaseApplications(client) {
       const { data, error } = await client
         .from('application')
         .select(
-          'profile_id, application_date, prefered_start_time, prefered_end_time, profile(full_name)',
+          'profile_id, profile(full_name), application_preferred_timeslot(timeslot_id, preferred_start_time, preferred_end_time)',
         )
         .eq('activity_id', activityId)
       if (error) {
@@ -74,47 +65,44 @@ export function createSupabaseApplications(client) {
           summary: '',
           availability: [],
         }
-        if (row.application_date) {
+        for (const timeslot of row.application_preferred_timeslot ?? []) {
           applicant.availability.push({
-            date: timestampDate(row.application_date),
-            startTime: timestampTime(row.prefered_start_time),
-            endTime: timestampTime(row.prefered_end_time),
-            joining: true,
+            date: timestampDate(timeslot.preferred_start_time),
+            startTime: timestampTime(timeslot.preferred_start_time),
+            endTime: timestampTime(timeslot.preferred_end_time),
           })
         }
         applicants.set(row.profile_id, applicant)
       }
       return [...applicants.values()].map((applicant) => ({
         ...applicant,
-        availability: applicant.availability.sort((left, right) =>
-          left.date.localeCompare(right.date),
-        ),
+        availability: applicant.availability.sort(compareAvailability),
       }))
     },
     async listForVolunteer(activityId, profileId) {
       if (!profileId) return []
       const { data, error } = await client
         .from('application')
-        .select('application_id, application_date, prefered_start_time, prefered_end_time')
+        .select(
+          'application_id, application_preferred_timeslot(timeslot_id, preferred_start_time, preferred_end_time)',
+        )
         .eq('activity_id', activityId)
         .eq('profile_id', profileId)
-        .order('application_date', { ascending: true })
+        .maybeSingle()
       if (error) {
         throw new Error('Your applications could not be loaded.')
       }
-
-      const byDate = new Map()
-      for (const row of data ?? []) {
-        const date = timestampDate(row.application_date)
-        if (!date) continue
-        byDate.set(date, {
-          id: row.application_id,
-          date,
-          startTime: timestampTime(row.prefered_start_time),
-          endTime: timestampTime(row.prefered_end_time),
+      return (data?.application_preferred_timeslot ?? [])
+        .map((timeslot) => {
+          const date = timestampDate(timeslot.preferred_start_time)
+          return {
+            id: timeslot.timeslot_id ?? `${data.application_id}:${date}:${timeslot.preferred_start_time}`,
+            date,
+            startTime: timestampTime(timeslot.preferred_start_time),
+            endTime: timestampTime(timeslot.preferred_end_time),
+          }
         })
-      }
-      return [...byDate.values()]
+        .sort(compareAvailability)
     },
     async hasApplied(activityId, profileId) {
       if (!profileId) return false
@@ -130,26 +118,24 @@ export function createSupabaseApplications(client) {
       }
       return Boolean(data)
     },
-    async apply(activityId, _session, dateChoices) {
-      const user = await requireVolunteer()
-      const dates = normalizeApplicationDates(dateChoices)
-      const { error } = await client.from('application').upsert(
-        dates
-          .filter((choice) => choice.joining)
-          .map((choice) => ({
-            activity_id: activityId,
-            profile_id: user.id,
-            application_date: dateTimestamp(choice.date),
-            prefered_start_time: dateTimestamp(choice.date, choice.startTime),
-            prefered_end_time: dateTimestamp(choice.date, choice.endTime),
-          })),
-        {
-          onConflict: 'activity_id,profile_id,application_date',
-          ignoreDuplicates: true,
-        },
-      )
+    async apply(activityId, session, dateChoices) {
+      if (!session?.id) {
+        throw new Error('Sign in as a volunteer to apply.')
+      }
+      const timeslots = normalizeApplicationTimeslots(dateChoices).map((choice) => ({
+        preferred_start_time: dateTimestamp(choice.date, choice.startTime),
+        preferred_end_time: dateTimestamp(choice.date, choice.endTime),
+      }))
+      const { error } = await client.rpc('submit_activity_application', {
+        p_activity_id: activityId,
+        p_preferred_timeslots: timeslots,
+      })
       if (error) {
-        const reason = error.message || error.details || error.code
+        if (error.code === '23505') {
+          throw new Error('You have already applied to this activity.')
+        }
+        const reason =
+          error.message || error.details || error.code
         throw new Error(
           reason ? `Application could not be saved: ${reason}` : 'Application could not be saved.',
         )
@@ -165,23 +151,26 @@ export function createSupabaseApplications(client) {
       }
       const profile = mapApplicantProfileJson(data)
       if (!profile) return null
-      const { data: applications, error: applicationsError } = await client
+      const { data: application, error: applicationsError } = await client
         .from('application')
-        .select('application_date, prefered_start_time, prefered_end_time')
+        .select(
+          'application_preferred_timeslot(timeslot_id, preferred_start_time, preferred_end_time)',
+        )
         .eq('activity_id', activityId)
         .eq('profile_id', profileId)
-        .order('application_date', { ascending: true })
+        .maybeSingle()
       if (applicationsError) {
         throw new Error('Applicant availability could not be loaded.')
       }
       return {
         ...profile,
-        availability: (applications ?? []).map((row) => ({
-          date: timestampDate(row.application_date),
-          startTime: timestampTime(row.prefered_start_time),
-          endTime: timestampTime(row.prefered_end_time),
-          joining: true,
-        })),
+        availability: (application?.application_preferred_timeslot ?? [])
+          .map((timeslot) => ({
+            date: timestampDate(timeslot.preferred_start_time),
+            startTime: timestampTime(timeslot.preferred_start_time),
+            endTime: timestampTime(timeslot.preferred_end_time),
+          }))
+          .sort(compareAvailability),
       }
     },
   }

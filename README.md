@@ -27,7 +27,7 @@ npm run build
 
 The default layout is 402px wide, the iPhone 17 Pro portrait width. Narrower phones use the full screen.
 
-Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. On a **new** Supabase project, run `supabase/setup.sql` once in the SQL editor (it creates tables and sample data; do not run it on a database that already has this schema). Until both keys exist, accounts stay in the browser. Sample sign-in uses the password `goodtogether`:
+Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. On a **new** Supabase project, run `supabase/setup.sql` once in the SQL editor (it creates tables and sample data; do not run it on a database that already has this schema). For an existing project, run `supabase/application-availability.sql` in the SQL editor to install the timeslot table and atomic application-submit function. It does not migrate or delete existing application rows or drop legacy application columns. It adds a uniqueness constraint for one application per activity and volunteer; resolve any duplicate rows manually before running it. Until both keys exist, accounts stay in the browser. Sample sign-in uses the password `goodtogether`:
 
 - Volunteer: maya.chan@email.com
 - Coordinator: hello@neighbourhood.hk

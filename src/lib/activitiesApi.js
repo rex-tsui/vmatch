@@ -27,6 +27,7 @@ function mapSupabaseRow(row, organisationName) {
     capacity: row.capacity,
     published: row.published,
     description: row.description,
+    statusName: row.status_name ?? null,
     applicants: 0,
     coverKey: row.cover_key ?? null,
     photo: coverSrc(row.cover_key),
@@ -136,7 +137,25 @@ export function createSupabaseActivities(client, applications) {
         throw new Error('Activity could not be loaded.')
       }
       if (!data) return null
-      return mapSupabaseRow(data)
+      const { data: statusLink, error: statusLinkError } = await client
+        .from('activity_statuses')
+        .select('status_id')
+        .eq('activity_id', id)
+        .maybeSingle()
+      if (statusLinkError) {
+        throw new Error(`Activity status link could not be loaded: ${statusLinkError.message}`)
+      }
+      if (!statusLink) return mapSupabaseRow(data)
+
+      const { data: status, error: statusError } = await client
+        .from('activity_status')
+        .select('status_name')
+        .eq('status_id', statusLink.status_id)
+        .maybeSingle()
+      if (statusError) {
+        throw new Error(`Activity status could not be loaded: ${statusError.message}`)
+      }
+      return mapSupabaseRow({ ...data, status_name: status?.status_name })
     },
     async create(input, session) {
       const user = await requireUser()

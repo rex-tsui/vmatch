@@ -6,10 +6,16 @@ import { AuthProvider } from '../auth/AuthContext.jsx'
 import { coverSrc } from '../lib/activityCovers.js'
 import { createLocalAccounts } from '../lib/accounts.js'
 
-function memoryStorage(sessionId) {
+function memoryStorage(sessionId, extraActivities = [], feedbackRecords = []) {
   const data = new Map()
   if (sessionId) {
     data.set('vmatch.session', sessionId)
+  }
+  if (extraActivities.length) {
+    data.set('vmatch.coordinator.activities', JSON.stringify(extraActivities))
+  }
+  if (feedbackRecords.length) {
+    data.set('vmatch.volunteer-feedback', JSON.stringify(feedbackRecords))
   }
   return {
     getItem: (key) => (data.has(key) ? data.get(key) : null),
@@ -23,8 +29,8 @@ function LocationProbe() {
   return <div data-testid="location">{pathname}</div>
 }
 
-function renderAt(path, sessionId) {
-  const accounts = createLocalAccounts(memoryStorage(sessionId))
+function renderAt(path, sessionId, extraActivities = [], feedbackRecords = []) {
+  const accounts = createLocalAccounts(memoryStorage(sessionId, extraActivities, feedbackRecords))
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider accounts={accounts}>
@@ -62,6 +68,80 @@ describe('open activity screens', () => {
     expect(screen.getByRole('link', { name: 'Activities' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveAttribute('aria-current')
     expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '0' })
+  })
+
+  it('shows the activity status on the volunteer activity page', async () => {
+    renderAt('/volunteer/activities/status-test', 'volunteer-maya', [
+      {
+        id: 'status-test',
+        title: 'Status test activity',
+        place: 'Neighbourhood Hub',
+        startDate: '2026-10-24',
+        endDate: '2026-10-24',
+        startTime: '09:00',
+        endTime: '12:00',
+        capacity: 12,
+        published: true,
+        statusName: 'registration_closed',
+        description: '',
+      },
+    ])
+
+    expect(await screen.findByText('Registration closed')).toBeInTheDocument()
+  })
+
+  it('shows feedback for completed activities and links to the feedback form', async () => {
+    const activity = {
+      id: 'completed-test',
+      title: 'Completed test activity',
+      place: 'Neighbourhood Hub',
+      startDate: '2026-10-24',
+      endDate: '2026-10-24',
+      startTime: '09:00',
+      endTime: '12:00',
+      capacity: 12,
+      published: true,
+      statusName: 'completed',
+      description: '',
+    }
+    const record = {
+      submission_reference: 'feedback-test',
+      profile_id: 'volunteer-maya',
+      activity_id: activity.id,
+      overall_satisfaction: 5,
+      positive_feedback: 'A great day',
+    }
+
+    renderAt(`/volunteer/activities/${activity.id}`, 'volunteer-maya', [activity], [record])
+
+    expect(await screen.findByText('A great day')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Edit feedback' })).toHaveAttribute(
+      'href',
+      `/volunteer/feedback?activity_id=${activity.id}&edit=feedback-test`,
+    )
+  })
+
+  it('shows No Feedback yet for a completed activity without feedback', async () => {
+    const activity = {
+      id: 'completed-empty',
+      title: 'Completed activity',
+      place: 'Neighbourhood Hub',
+      startDate: '2026-10-24',
+      endDate: '2026-10-24',
+      startTime: '09:00',
+      endTime: '12:00',
+      capacity: 12,
+      published: true,
+      statusName: 'completed',
+      description: '',
+    }
+    renderAt(`/volunteer/activities/${activity.id}`, 'volunteer-maya', [activity])
+
+    expect(await screen.findByText('No Feedback yet')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Leave feedback' })).toHaveAttribute(
+      'href',
+      `/volunteer/feedback?activity_id=${activity.id}`,
+    )
   })
 
   it('filters open activities by title and can clear the filters', async () => {
