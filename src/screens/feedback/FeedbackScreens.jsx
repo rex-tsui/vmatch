@@ -27,7 +27,7 @@ export function FeedbackForm() {
   const { feedback, session } = useAuth()
   const [params] = useSearchParams()
   const reference = params.get('edit')
-  const requestedActivity = params.get('activity') || ''
+  const requestedActivity = params.get('activity_id') || params.get('activity') || ''
   const navigate = useNavigate()
   const [state, setState] = useState({ loading: true, error: '', activities: [], activityId: '', form: initialForm })
   const [errors, setErrors] = useState({})
