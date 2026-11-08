@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth.js'
 import { initialForm, summaryLabels, validateFeedback, formatAnswer } from '../../lib/feedbackFields.js'
 import { AllFeedbackQuestions } from './FeedbackQuestions.jsx'
@@ -9,10 +9,13 @@ import './feedback.css'
 
 function FeedbackFrame({ children, selecting = false }) {
   const { feedback, session } = useAuth()
+  const [params] = useSearchParams()
+  const activityId = params.get('activity_id') || params.get('activity')
+  const activityQuery = activityId ? `?activity=${encodeURIComponent(activityId)}` : ''
   return <div className={`feedback-page${selecting ? ' is-selecting' : ''}`}>
     {session.role === 'volunteer' && <nav className="feedback-links" aria-label="Feedback pages">
-      <Link to="/volunteer/feedback">Submit feedback</Link>
-      <Link to="/volunteer/feedback/review">My feedback</Link>
+      <Link to={`/volunteer/feedback${activityQuery}`}>Submit feedback</Link>
+      <Link to={`/volunteer/feedback/review${activityQuery}`}>My feedback</Link>
     </nav>}
     {feedback.mode === 'demo' && <p className="dashboard-warning">Demo mode: feedback is saved in this browser only. Supabase is not configured.</p>}
     {children}
@@ -46,8 +49,10 @@ export function FeedbackForm() {
   const { feedback, session } = useAuth()
   const [params] = useSearchParams()
   const reference = params.get('edit')
+  const requestedActivity = params.get('activity_id') || params.get('activity')
+  const requestKey = JSON.stringify([reference, requestedActivity])
   const navigate = useNavigate()
-  const [state, setState] = useState({ loading: true, error: '', activities: [], activityId: '', form: initialForm })
+  const [state, setState] = useState({ loading: true, error: '', activities: [], records: [], activityId: '', form: initialForm })
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
@@ -75,15 +80,22 @@ export function FeedbackForm() {
 
   useEffect(() => {
     let active = true
-    Promise.all([feedback.eligibleActivities(session), reference ? feedback.list(session) : Promise.resolve([])])
+    Promise.all([feedback.eligibleActivities(session), feedback.list(session)])
       .then(([activities, records]) => {
         const record = reference ? records.find((row) => row.submission_reference === reference) : null
         if (reference && !record) throw new Error('Saved feedback not found.')
+        if (record && requestedActivity && record.activity_id !== requestedActivity) throw new Error('Saved feedback not found for this activity.')
         if (record && !activities.some((row) => row.id === record.activity_id)) activities.push({ id: record.activity_id, title: record.activity_title })
-        if (active) setState({ loading: false, error: '', activities, activityId: record?.activity_id || '', form: record ? { ...initialForm, ...record } : { ...initialForm } })
-      }).catch((error) => { if (active) setState((value) => ({ ...value, loading: false, error: error.message })) })
+        if (requestedActivity && !record && !activities.some((row) => row.id === requestedActivity) && !records.some((row) => row.activity_id === requestedActivity)) throw new Error('You can only give feedback for an activity you have applied to.')
+        if (active) {
+          setState({ requestKey, loading: false, error: '', activities, records, activityId: record?.activity_id || requestedActivity || '', form: record ? { ...initialForm, ...record } : { ...initialForm } })
+          setSavedRecord(null)
+          setErrors({})
+          setSaveError('')
+        }
+      }).catch((error) => { if (active) setState((value) => ({ ...value, requestKey, loading: false, error: error.message })) })
     return () => { active = false }
-  }, [feedback, session, reference, attempt])
+  }, [feedback, session, reference, requestedActivity, requestKey, attempt])
 
   const hasSelectedActivity = state.activities.some((row) => row.id === state.activityId)
 
@@ -121,6 +133,12 @@ export function FeedbackForm() {
     }
   }
 
+  if (state.loading || state.requestKey !== requestKey) return <FeedbackFrame><p role="status">Loading feedback…</p></FeedbackFrame>
+  if (state.error) return <FeedbackFrame><LoadError error={state.error} retry={() => setAttempt((value) => value + 1)} /></FeedbackFrame>
+
+  const existingRecord = !reference && state.records.find((row) => row.activity_id === state.activityId)
+  if (existingRecord && !savedRecord) return <Navigate replace to={`/volunteer/feedback/review?activity=${encodeURIComponent(state.activityId)}&reference=${encodeURIComponent(existingRecord.submission_reference)}`} />
+
   if (savedRecord) return <FeedbackFrame selecting>
     <div className="activity-picker-stage">
       <section className="activity-picker-card feedback-submission-success" ref={successRef} tabIndex={-1} aria-labelledby="feedback-success-title">
@@ -132,7 +150,7 @@ export function FeedbackForm() {
           <h1 id="feedback-success-title">{reference ? 'Feedback updated successfully!' : 'Feedback submitted successfully!'}</h1>
           <p className="activity-picker-description">Thank you for sharing your experience.</p>
         </div>
-        <button type="button" className="nav-button nav-button-primary w-full" onClick={() => navigate(`/volunteer/feedback/review?reference=${encodeURIComponent(savedRecord.submission_reference)}`)}>View feedback</button>
+        <button type="button" className="nav-button nav-button-primary w-full" onClick={() => navigate(`/volunteer/feedback/review?activity=${encodeURIComponent(savedRecord.activity_id)}&reference=${encodeURIComponent(savedRecord.submission_reference)}`)}>View feedback</button>
       </section>
     </div>
   </FeedbackFrame>
@@ -141,7 +159,7 @@ export function FeedbackForm() {
     {state.loading ? <p role="status">Loading feedback…</p> : state.error ? <LoadError error={state.error} retry={() => setAttempt((value) => value + 1)} /> : !hasSelectedActivity ?
       <ActivityPicker title="Choose an activity" description="Select an activity you have applied to before giving feedback." activities={state.activities} onSelect={selectActivity} emptyMessage="No activities available for feedback. You can leave feedback for an activity you have applied to." /> : <>
       <div className="mobile-page-intro"><p>Activity feedback</p><h1>{reference ? 'Edit your feedback' : 'Tell us about your experience'}</h1><span>{state.activities.find((activity) => activity.id === state.activityId)?.title}</span></div>
-      {reference ? <Link className="feedback-change-activity" to="/volunteer/feedback/review">Back to my feedback</Link> : <button type="button" className="feedback-change-activity" disabled={saving} onClick={() => selectActivity('')}>Change activity</button>}
+      {requestedActivity ? <Link className="feedback-change-activity" to={`/volunteer/activities/${encodeURIComponent(requestedActivity)}`}>Back to activity</Link> : reference ? <Link className="feedback-change-activity" to="/volunteer/feedback/review">Back to my feedback</Link> : <button type="button" className="feedback-change-activity" disabled={saving} onClick={() => selectActivity('')}>Change activity</button>}
       <form ref={formRef} onSubmit={submit} noValidate>
         <p className="mb-4 text-sm text-[#6B7280]">Answer all required selections. Written comments are optional.</p>
         {Object.values(errors).some(Boolean) && <p role="alert" className="mb-4 text-sm font-semibold text-[#B91C1C]">Please answer the questions marked in red below. {errors.activity}</p>}
@@ -172,18 +190,36 @@ export function FeedbackReview() {
   const { loading, records, error, retry } = useFeedbackRecords()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
+  const activityId = params.get('activity_id') || params.get('activity')
+  const activityRecords = activityId ? records.filter((row) => row.activity_id === activityId) : records
+  const selectedReference = params.get('reference') || (activityId ? activityRecords[0]?.submission_reference : null)
   return <FeedbackFrame>
+    {activityId && <Link className="feedback-change-activity" to={`/volunteer/activities/${encodeURIComponent(activityId)}`}>Back to activity</Link>}
     {params.get('saved') === '1' && <p className="success-state mb-4" role="status">Feedback saved successfully!</p>}
-    {loading ? <p role="status">Loading feedback…</p> : error ? <LoadError error={error} retry={retry} /> : <FeedbackReviewPage records={records} selectedReference={params.get('reference')} onSelectRecord={(reference) => setParams({ reference })} onEdit={(reference) => navigate(`/volunteer/feedback?edit=${encodeURIComponent(reference)}`)} summaryLabels={summaryLabels} formatAnswer={formatAnswer} />}
+    {loading ? <p role="status">Loading feedback…</p> : error ? <LoadError error={error} retry={retry} /> : <FeedbackReviewPage activitySelected={Boolean(activityId)} records={activityRecords} selectedReference={selectedReference} onSelectRecord={(reference) => setParams({ ...(activityId ? { activity: activityId } : {}), reference })} onEdit={(reference) => navigate(`/volunteer/feedback?edit=${encodeURIComponent(reference)}${activityId ? `&activity=${encodeURIComponent(activityId)}` : ''}`)} summaryLabels={summaryLabels} formatAnswer={formatAnswer} />}
   </FeedbackFrame>
 }
 
 export function FeedbackDashboard() {
   const { loading, records, error, retry } = useFeedbackRecords()
+  const { activities: activitiesApi, feedback, session } = useAuth()
+  const [params, setParams] = useSearchParams()
+  const requestedActivity = params.get('activity_id') || params.get('activity')
+  const [target, setTarget] = useState(null)
+  const [activityAttempt, setActivityAttempt] = useState(0)
   const [selected, setSelected] = useState('')
   const [expandedRecord, setExpandedRecord] = useState(null)
   const ids = [...new Set(records.map((row) => row.activity_id))]
-  const activity = ids.includes(selected) ? selected : ''
+  useEffect(() => {
+    if (!requestedActivity) return undefined
+    let active = true
+    Promise.resolve().then(() => activitiesApi.getById(requestedActivity)).then((activity) => {
+      if (!activity || (feedback.mode === 'demo' && activity.organisation !== session.organisationName)) throw new Error('Activity not found for your organization.')
+      if (active) setTarget({ id: requestedActivity, activity, error: '' })
+    }).catch((error) => { if (active) setTarget({ id: requestedActivity, error: error.message }) })
+    return () => { active = false }
+  }, [activitiesApi, feedback.mode, session.organisationName, requestedActivity, activityAttempt])
+  const activity = requestedActivity || (ids.includes(selected) ? selected : '')
   const rows = records.filter((row) => row.activity_id === activity)
   const average = rows.length ? (rows.reduce((total, row) => total + row.overall_satisfaction, 0) / rows.length).toFixed(1) : '—'
   const distribution = (field) => rows.reduce((counts, row) => {
@@ -191,11 +227,14 @@ export function FeedbackDashboard() {
     counts[answer] = (counts[answer] || 0) + 1
     return counts
   }, {})
+  if (requestedActivity && target?.id !== requestedActivity) return <FeedbackFrame><p role="status">Loading feedback…</p></FeedbackFrame>
+  if (requestedActivity && target?.error) return <FeedbackFrame><LoadError error={target.error} retry={() => { setTarget(null); setActivityAttempt((value) => value + 1) }} /></FeedbackFrame>
   return <FeedbackFrame selecting={!activity}>
+    {requestedActivity && <Link className="feedback-change-activity" to={`/organisation/activities/${encodeURIComponent(requestedActivity)}`}>Back to activity</Link>}
     {loading ? <p role="status">Loading feedback…</p> : error ? <LoadError error={error} retry={retry} /> : !activity ?
       <ActivityPicker title="Feedback overview" description="Choose an activity to view its feedback." activities={ids.map((id) => ({ id, title: records.find((record) => record.activity_id === id)?.activity_title || 'Activity unavailable' }))} onSelect={(id) => { setSelected(id); setExpandedRecord(null) }} emptyMessage="No feedback has been submitted for your organization yet." /> : <>
       <div className="mobile-page-intro"><p>Organization</p><h1>Feedback overview</h1><span>Review feedback for your organization’s activities.</span></div>
-      <CoordinatorDashboardPage selectedActivity={activity} setSelectedActivity={setSelected} setExpandedRecord={setExpandedRecord} dashboardRecords={records} activityRecords={rows} averageSatisfaction={average} distribution={distribution} expandedRecord={expandedRecord} summaryLabels={summaryLabels} formatAnswer={formatAnswer} />
+      <CoordinatorDashboardPage key={activity} activityTitle={requestedActivity ? target.activity.title : undefined} selectedActivity={activity} setSelectedActivity={(id) => { setSelected(id); if (requestedActivity) setParams({}) }} setExpandedRecord={(index) => setExpandedRecord(index === null ? null : { activity, index })} dashboardRecords={records} activityRecords={rows} averageSatisfaction={average} distribution={distribution} expandedRecord={expandedRecord?.activity === activity ? expandedRecord.index : null} summaryLabels={summaryLabels} formatAnswer={formatAnswer} />
     </>}
   </FeedbackFrame>
 }

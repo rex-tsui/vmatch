@@ -1,5 +1,5 @@
 import { formatFeedbackDate } from '../../lib/feedbackFields.js'
-export default function CoordinatorDashboardPage({ selectedActivity, setSelectedActivity, setExpandedRecord, dashboardRecords, activityRecords, averageSatisfaction, distribution, expandedRecord, summaryLabels, formatAnswer }) {
+export default function CoordinatorDashboardPage({ activityTitle, selectedActivity, setSelectedActivity, setExpandedRecord, dashboardRecords, activityRecords, averageSatisfaction, distribution, expandedRecord, summaryLabels, formatAnswer }) {
   return (
     <>
               <button
@@ -10,7 +10,7 @@ export default function CoordinatorDashboardPage({ selectedActivity, setSelected
                   setExpandedRecord(null)
                 }}
               >Change activity</button>
-              <h2 className="activity-name">{dashboardRecords.find((record) => record.activity_id === selectedActivity)?.activity_title || 'Activity unavailable'}</h2>
+              <h2 className="activity-name">{activityTitle || dashboardRecords.find((record) => record.activity_id === selectedActivity)?.activity_title || 'Activity unavailable'}</h2>
 
               <div className="dashboard-metrics">
                 <article><span>Total submissions</span><strong>{activityRecords.length}</strong></article>
@@ -32,6 +32,7 @@ export default function CoordinatorDashboardPage({ selectedActivity, setSelected
 
               <section className="feedback-records">
                 <h2>Individual feedback</h2>
+                {activityRecords.length === 0 && <p role="status">No feedback has been submitted for this activity yet.</p>}
                 <div className="record-list">
                   {activityRecords.map((record, index) => (
                     <article className="record-item" key={`${record.submission_reference}-${index}`}>
