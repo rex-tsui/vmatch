@@ -1,15 +1,7 @@
 import { formatFeedbackDate } from '../../lib/feedbackFields.js'
-export default function CoordinatorDashboardPage({ activityTitle, selectedActivity, setSelectedActivity, setExpandedRecord, dashboardRecords, activityRecords, averageSatisfaction, distribution, expandedRecord, summaryLabels, formatAnswer }) {
+export default function CoordinatorDashboardPage({ activityTitle, selectedActivity, setExpandedRecord, dashboardRecords, activityRecords, averageSatisfaction, distribution, expandedRecord, summaryLabels, formatAnswer }) {
   return (
     <>
-              <button
-                type="button"
-                className="feedback-change-activity"
-                onClick={() => {
-                  setSelectedActivity('')
-                  setExpandedRecord(null)
-                }}
-              >Change activity</button>
               <h2 className="activity-name">{activityTitle || dashboardRecords.find((record) => record.activity_id === selectedActivity)?.activity_title || 'Activity unavailable'}</h2>
 
               <div className="dashboard-metrics">

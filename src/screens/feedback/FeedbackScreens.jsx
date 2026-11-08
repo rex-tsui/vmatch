@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth.js'
+import { PrimaryButton } from '../../components/Fields.jsx'
 import { initialForm, summaryLabels, validateFeedback, formatAnswer } from '../../lib/feedbackFields.js'
 import { AllFeedbackQuestions } from './FeedbackQuestions.jsx'
 import FeedbackReviewPage from './FeedbackReviewPage.jsx'
@@ -198,7 +199,7 @@ export function FeedbackReview() {
     {params.get('saved') === '1' && <p className="success-state mb-4" role="status">Feedback saved successfully!</p>}
     {loading ? <p role="status">Loading feedback…</p> : error ? <LoadError error={error} retry={retry} /> : !activityId ?
       <ActivityPicker title="View saved feedback" description="Choose an activity to view and edit your feedback." activities={activities} onSelect={(id) => { setActivityId(id); setSelectedReference(null) }} emptyMessage="No saved feedback yet." /> : <>
-      <button type="button" className="feedback-change-activity" onClick={() => { setActivityId(''); setSelectedReference(null) }}>Change activity</button>
+      <PrimaryButton className="mb-5" onClick={() => { setActivityId(''); setSelectedReference(null) }}>Back to activity selection</PrimaryButton>
       <FeedbackReviewPage activitySelected records={activityRecords} selectedReference={selectedReference || activityRecords[0]?.submission_reference} onSelectRecord={setSelectedReference} onEdit={(reference) => navigate(`/volunteer/feedback?edit=${encodeURIComponent(reference)}&activity=${encodeURIComponent(activityId)}`)} summaryLabels={summaryLabels} formatAnswer={formatAnswer} />
     </>}
   </FeedbackFrame>
@@ -231,8 +232,9 @@ export function FeedbackDashboard() {
   return <FeedbackFrame selecting={!activity}>
     {loading || activityState.loading ? <p role="status">Loading feedback…</p> : error ? <LoadError error={error} retry={retry} /> : activityState.error ? <LoadError error={activityState.error} retry={() => { setActivityState((current) => ({ ...current, loading: true })); setActivityAttempt((value) => value + 1) }} /> : !activity ?
       <ActivityPicker title="Feedback overview" description="Choose an activity to view its feedback." activities={activityState.activities} onSelect={(id) => { setSelected(id); setExpandedRecord(null) }} emptyMessage="No published activities for your organization yet." /> : <>
+      <PrimaryButton className="mb-5" onClick={() => { setSelected(''); setExpandedRecord(null) }}>Back to activity selection</PrimaryButton>
       <div className="mobile-page-intro"><p>Organization</p><h1>Feedback overview</h1><span>Review feedback for your organization’s activities.</span></div>
-      <CoordinatorDashboardPage key={activity} activityTitle={selectedActivity.title} selectedActivity={activity} setSelectedActivity={setSelected} setExpandedRecord={(index) => setExpandedRecord(index === null ? null : { activity, index })} dashboardRecords={records} activityRecords={rows} averageSatisfaction={average} distribution={distribution} expandedRecord={expandedRecord?.activity === activity ? expandedRecord.index : null} summaryLabels={summaryLabels} formatAnswer={formatAnswer} />
+      <CoordinatorDashboardPage key={activity} activityTitle={selectedActivity.title} selectedActivity={activity} setExpandedRecord={(index) => setExpandedRecord(index === null ? null : { activity, index })} dashboardRecords={records} activityRecords={rows} averageSatisfaction={average} distribution={distribution} expandedRecord={expandedRecord?.activity === activity ? expandedRecord.index : null} summaryLabels={summaryLabels} formatAnswer={formatAnswer} />
     </>}
   </FeedbackFrame>
 }
