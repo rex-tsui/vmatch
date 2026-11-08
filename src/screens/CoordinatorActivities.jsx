@@ -36,13 +36,13 @@ export function CoordinatorActivities() {
 
   return (
     <>
-      <div className="bg-white px-6 pt-2 pb-6">
+      <div className="bg-white px-6 pt-2 pb-2">
         <PageTitle filter onFilter={openFilters}>My activities</PageTitle>
         <PrimaryButton className="mt-4" onClick={() => navigate('/organisation/feedback')}>
           View feedback
         </PrimaryButton>
       </div>
-      <div className="flex flex-col gap-5 px-6 py-6">
+      <div className="flex flex-col gap-5 px-6 pt-2 pb-6">
         <Description>Bring people together. Keep good growing.</Description>
         <PrimaryButton type="button" onClick={() => navigate('/organisation/activities/new')}>
           Add activity
