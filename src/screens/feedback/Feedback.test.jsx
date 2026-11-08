@@ -25,6 +25,12 @@ const completedAnswers = {
 afterEach(cleanup)
 
 describe('feedback pages', () => {
+  it('preselects an activity from the activity_id query parameter', async () => {
+    open('/volunteer/feedback?activity_id=greener-neighbourhood', storageFor())
+
+    expect(await screen.findByLabelText('Activity')).toHaveValue('greener-neighbourhood')
+  })
+
   it('validates, saves, reloads and edits a submission, and shows it to the coordinator', async () => {
     const storage = storageFor()
     open('/volunteer/feedback', storage)

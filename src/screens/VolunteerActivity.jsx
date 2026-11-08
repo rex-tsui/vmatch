@@ -20,6 +20,7 @@ import { useAuth } from '../auth/useAuth.js'
 import { ActivitySchedule } from '../components/ActivityCard.jsx'
 import { SectionHeading } from '../components/Section.jsx'
 import { formatTimeValue } from '../lib/activityFormat.js'
+import { formatAnswer, summaryLabels } from '../lib/feedbackFields.js'
 
 const activityStatusLabels = {
   open: 'Open for applications',
@@ -30,8 +31,9 @@ const activityStatusLabels = {
 
 export function VolunteerActivity() {
   const { activityId } = useParams()
-  const { session, activities: activitiesApi } = useAuth()
+  const { session, activities: activitiesApi, feedback: feedbackApi } = useAuth()
   const [activity, setActivity] = useState(null)
+  const [feedbackState, setFeedbackState] = useState({ activityId: '', loading: true, records: [], error: '' })
   const [applied, setApplied] = useState(false)
   const [myApplications, setMyApplications] = useState(null)
   const [applicationsError, setApplicationsError] = useState('')
@@ -60,6 +62,36 @@ export function VolunteerActivity() {
       active = false
     }
   }, [activitiesApi, activityId])
+
+  useEffect(() => {
+    if (activity?.statusName !== 'completed') return undefined
+    const currentActivityId = activity.id
+    let active = true
+    void feedbackApi.list(session)
+      .then((records) => {
+        if (active) {
+          setFeedbackState({
+            activityId: currentActivityId,
+            loading: false,
+            records: records.filter((record) => record.activity_id === currentActivityId),
+            error: '',
+          })
+        }
+      })
+      .catch((caught) => {
+        if (active) {
+          setFeedbackState({
+            activityId: currentActivityId,
+            loading: false,
+            records: [],
+            error: caught.message,
+          })
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [activity?.id, activity?.statusName, feedbackApi, session])
 
   useEffect(() => {
     if (!session?.id || !activitiesApi?.hasApplied) return undefined
@@ -149,6 +181,9 @@ export function VolunteerActivity() {
   const focusedChoice = dateChoices.find(
     (choice) => choice.date === focusedDate && choice.joining,
   )
+  const activityFeedback = feedbackState.activityId === activity?.id
+    ? feedbackState
+    : { loading: true, records: [], error: '' }
   const previousMonthDisabled =
     !visibleMonth ||
     !activityStart ||
@@ -282,6 +317,39 @@ export function VolunteerActivity() {
           >
             {applied ? 'Applied' : 'Apply'}
           </button>
+          {activity.statusName === 'completed' ? (
+            <section className="card bg-white shadow-sm">
+              <div className="card-body gap-4 p-3.5">
+                <SectionHeading>Feedback</SectionHeading>
+                {activityFeedback.loading ? (
+                  <p role="status" className="text-sm text-[#6B7280]">Loading feedback…</p>
+                ) : activityFeedback.error ? (
+                  <p role="alert" className="text-sm text-red-600">{activityFeedback.error}</p>
+                ) : activityFeedback.records.length ? (
+                  activityFeedback.records.map((record) => (
+                    <dl key={record.submission_reference} className="flex flex-col gap-3">
+                      {Object.entries(summaryLabels).map(([field, label]) => (
+                        <div key={field}>
+                          <dt className="text-xs font-semibold text-[#6B7280]">{label}</dt>
+                          <dd className="mt-1 text-sm text-[#374151]">
+                            {formatAnswer(field, record[field])}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ))
+                ) : (
+                  <p className="text-sm text-[#6B7280]">No Feedback yet</p>
+                )}
+                <Link
+                  className="btn btn-primary w-full"
+                  to={`/volunteer/feedback?activity_id=${encodeURIComponent(activity.id)}${activityFeedback.records[0] ? `&edit=${encodeURIComponent(activityFeedback.records[0].submission_reference)}` : ''}`}
+                >
+                  {activityFeedback.records[0] ? 'Edit feedback' : 'Leave feedback'}
+                </Link>
+              </div>
+            </section>
+          ) : null}
         </div>
       ) : null}
       {showApplyDialog ? (
