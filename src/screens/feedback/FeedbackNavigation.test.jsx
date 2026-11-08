@@ -57,7 +57,10 @@ describe('feedback entry and selection destinations', () => {
     expect(screen.getByLabelText('Activity')).toHaveValue('')
     expect(screen.getByTestId('feedback-location').textContent).toBe(destination)
     for (const activity of activities) {
+      const main = selector.closest('main')
+      main.scrollTop = 450
       fireEvent.change(selector, { target: { value: activity.id } })
+      expect(main.scrollTop).toBe(0)
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
       expect(screen.getByTestId('feedback-location').textContent).toBe(destination)
       expect(screen.getByText(activity.title)).toBeInTheDocument()
@@ -66,11 +69,39 @@ describe('feedback entry and selection destinations', () => {
         expect(screen.getByText(activity.id === 'pantry-packing' ? 'Pantry answers' : 'Garden answers')).toBeInTheDocument()
         expect(screen.queryByText(activity.id === 'pantry-packing' ? 'Garden answers' : 'Pantry answers')).not.toBeInTheDocument()
       }
+      main.scrollTop = 900
       fireEvent.click(screen.getByRole('button', { name: button === 'Feedback' ? 'Change activity' : 'Back to activity selection' }))
+      expect(main.scrollTop).toBe(0)
       selector = screen.getByLabelText('Activity')
       expect(selector).toHaveValue('')
       expect(screen.getByTestId('feedback-location').textContent).toBe(destination)
     }
+  })
+
+  it('does not redirect when returning to input after submitting one activity and choosing another', async () => {
+    const { storage } = setup('volunteer', '/volunteer/feedback', [])
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
+    for (const [name, answer] of [
+      ['Overall satisfaction rating', '4 out of 5 stars'], ['Instruction clarity', 'Clear'],
+      ['Workload', 'About right'], ['Fatigue level', 'Not tired'], ['Support level', 'Sufficient'],
+      ['Skills utilisation', 'To some extent'], ['Volunteer again', 'Yes'], ['Coordinator follow-up', 'No'],
+    ]) fireEvent.click(within(screen.getByRole('radiogroup', { name })).getByRole('radio', { name: answer }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Additional training' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
+    expect(await screen.findByRole('heading', { name: 'Feedback submitted successfully!' })).toBeInTheDocument()
+    expect(JSON.parse(storage.getItem('vmatch.volunteer-feedback'))).toHaveLength(1)
+    fireEvent.click(screen.getByRole('link', { name: 'Profile', exact: true }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Feedback', exact: true }))
+    const selector = await screen.findByLabelText('Activity')
+    expect(screen.queryByRole('option', { name: 'Pantry activity' })).not.toBeInTheDocument()
+    fireEvent.change(selector, { target: { value: 'pantry-packing' } })
+    expect(screen.getByLabelText('Activity')).toBeInTheDocument()
+    expect(screen.getByTestId('feedback-location').textContent).toBe('/volunteer/feedback')
+    fireEvent.change(selector, { target: { value: 'greener-neighbourhood' } })
+    expect(screen.getByRole('heading', { name: 'Tell us about your experience' })).toBeInTheDocument()
+    expect(screen.getByText('Garden activity')).toBeInTheDocument()
+    expect(screen.getByTestId('feedback-location').textContent).toBe('/volunteer/feedback')
+    expect(screen.queryByRole('heading', { name: 'Saved answers' })).not.toBeInTheDocument()
   })
 
   it('edits and saves only the selected activity, then returns to the feedback picker', async () => {

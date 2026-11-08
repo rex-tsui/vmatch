@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth.js'
 import { PrimaryButton } from '../../components/Fields.jsx'
@@ -10,7 +10,12 @@ import './feedback.css'
 
 function FeedbackFrame({ children, selecting = false }) {
   const { feedback } = useAuth()
-  return <div className={`feedback-page${selecting ? ' is-selecting' : ''}`}>
+  const frameRef = useRef(null)
+  useLayoutEffect(() => {
+    const main = frameRef.current?.closest('main')
+    if (main) main.scrollTop = 0
+  }, [selecting])
+  return <div ref={frameRef} className={`feedback-page${selecting ? ' is-selecting' : ''}`}>
     {feedback.mode === 'demo' && <p className="dashboard-warning">Demo mode: feedback is saved in this browser only. Supabase is not configured.</p>}
     {children}
   </div>
