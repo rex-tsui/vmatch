@@ -188,15 +188,14 @@ export function FeedbackReview() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const [activityId, setActivityId] = useState('')
-  const [selectedReference, setSelectedReference] = useState(null)
   const activities = [...new Map(records.map((record) => [record.activity_id, { id: record.activity_id, title: record.activity_title }])).values()]
   const activityRecords = records.filter((row) => row.activity_id === activityId)
   return <FeedbackFrame selecting={!activityId}>
     {params.get('saved') === '1' && <p className="success-state mb-4" role="status">Feedback saved successfully!</p>}
     {loading ? <p role="status">Loading feedback…</p> : error ? <LoadError error={error} retry={retry} /> : !activityId ?
-      <ActivityPicker title="View saved feedback" description="Choose an activity to view and edit your feedback." activities={activities} onSelect={(id) => { setActivityId(id); setSelectedReference(null) }} emptyMessage="No saved feedback yet." /> : <>
-      <PrimaryButton className="mb-5" onClick={() => { setActivityId(''); setSelectedReference(null) }}>Back to activity selection</PrimaryButton>
-      <FeedbackReviewPage activitySelected records={activityRecords} selectedReference={selectedReference || activityRecords[0]?.submission_reference} onSelectRecord={setSelectedReference} onEdit={(reference) => navigate(`/volunteer/feedback?edit=${encodeURIComponent(reference)}&activity=${encodeURIComponent(activityId)}`)} summaryLabels={summaryLabels} formatAnswer={formatAnswer} />
+      <ActivityPicker title="View saved feedback" description="Choose an activity to view and edit your feedback." activities={activities} onSelect={setActivityId} emptyMessage="No saved feedback yet." /> : <>
+      <PrimaryButton className="mb-5" onClick={() => setActivityId('')}>Back to activity selection</PrimaryButton>
+      <FeedbackReviewPage activitySelected records={activityRecords} selectedReference={activityRecords[0]?.submission_reference} onEdit={(reference) => navigate(`/volunteer/feedback?edit=${encodeURIComponent(reference)}&activity=${encodeURIComponent(activityId)}`)} summaryLabels={summaryLabels} formatAnswer={formatAnswer} />
     </>}
   </FeedbackFrame>
 }

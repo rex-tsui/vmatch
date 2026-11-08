@@ -98,7 +98,7 @@ describe('feedback pages', () => {
     cleanup()
     open('/volunteer/feedback/review', storage)
     fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
-    fireEvent.click(await screen.findByRole('button', { name: 'View Answers' }))
+    expect(screen.queryByRole('button', { name: 'View Answers' })).not.toBeInTheDocument()
     expect(screen.getByText('More breaks please')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Edit Feedback' }))
     const comment = await screen.findByRole('textbox', { name: 'What could we improve?' })

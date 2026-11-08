@@ -1,5 +1,5 @@
 import { formatFeedbackDate } from '../../lib/feedbackFields.js'
-export default function FeedbackReviewPage({ records, selectedReference, onSelectRecord, onEdit, summaryLabels, formatAnswer, activitySelected = false }) {
+export default function FeedbackReviewPage({ records, selectedReference, onEdit, summaryLabels, formatAnswer, activitySelected = false }) {
   const selectedRecord = records.find((record) => record.submission_reference === selectedReference)
   return (
     <>
@@ -18,7 +18,6 @@ export default function FeedbackReviewPage({ records, selectedReference, onSelec
               <div key={record.submission_reference} className="rounded-xl border border-[#D1D5DB] bg-white p-3">
                 <p className="font-semibold text-[#1F2937]">{record.activity_title || 'Activity unavailable'}</p>
                 <p className="text-xs text-[#6B7280]">Submitted {formatFeedbackDate(record.submitted_at)}</p>
-                <button type="button" className="nav-button nav-button-primary mt-3 w-full" onClick={() => onSelectRecord(record.submission_reference)}>View Answers</button>
               </div>
             ))}
           </div>
