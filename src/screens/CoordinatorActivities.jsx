@@ -4,7 +4,7 @@ import { useAuth } from '../auth/useAuth.js'
 import { ActivityFilterModal } from '../components/ActivityFilterModal.jsx'
 import { ActivityCard } from '../components/ActivityCard.jsx'
 import { CountBadge } from '../components/AppHeader.jsx'
-import { PrimaryButton, SecondaryButton } from '../components/Fields.jsx'
+import { PrimaryButton } from '../components/Fields.jsx'
 import { PageTitle } from '../components/PageTitle.jsx'
 import { Description, SectionHeading } from '../components/Section.jsx'
 import { EMPTY_ACTIVITY_FILTERS, filterActivities } from '../lib/activityFilters.js'
@@ -38,9 +38,9 @@ export function CoordinatorActivities() {
     <>
       <div className="bg-white px-6 pt-2 pb-6">
         <PageTitle filter onFilter={openFilters}>My activities</PageTitle>
-        <SecondaryButton className="mt-4" onClick={() => navigate('/organisation/feedback')}>
+        <PrimaryButton className="mt-4" onClick={() => navigate('/organisation/feedback')}>
           View feedback
-        </SecondaryButton>
+        </PrimaryButton>
       </div>
       <div className="flex flex-col gap-5 px-6 py-6">
         <Description>Bring people together. Keep good growing.</Description>
