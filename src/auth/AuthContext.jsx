@@ -66,6 +66,7 @@ export function AuthProvider({ children, accounts }) {
         setSignedOut(false)
       },
       activities: api.activities,
+      feedback: api.feedback,
     }),
     [api, session, loading, signedOut],
   )

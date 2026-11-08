@@ -1,0 +1,196 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it } from 'vitest'
+import { AppRoutes } from '../../App.jsx'
+import { AuthProvider } from '../../auth/AuthContext.jsx'
+import { createLocalAccounts } from '../../lib/accounts.js'
+import { initialForm, validationMessages } from '../../lib/feedbackFields.js'
+
+function storageFor(id = 'volunteer-maya') {
+  const data = new Map([['vmatch.session', id]])
+  return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, String(value)) }
+}
+
+function open(path, storage) {
+  render(<MemoryRouter initialEntries={[path]}><AuthProvider accounts={createLocalAccounts(storage)}><AppRoutes /></AuthProvider></MemoryRouter>)
+}
+
+const completedAnswers = {
+  ...initialForm, overall_satisfaction: 5, instruction_clarity: 'Clear', workload: 'Too heavy',
+  fatigue_level: 'Very tired', support_level: 'Sufficient', skills_utilisation: 'To a great extent',
+  volunteer_again: 'Yes', future_preferences: ['More rest breaks'], coordinator_follow_up: 'Yes',
+  positive_feedback: 'Friendly team', improvement_feedback: 'More breaks please',
+}
+
+afterEach(cleanup)
+
+describe('feedback pages', () => {
+  it('marks every unanswered required question and focuses the first omission without losing answers', async () => {
+    const storage = storageFor()
+    open('/volunteer/feedback', storage)
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
+    for (const message of Object.values(validationMessages)) {
+      expect(screen.getByText(message)).toHaveAttribute('role', 'alert')
+    }
+    expect(document.querySelectorAll('.question-block[aria-invalid="true"]')).toHaveLength(9)
+    expect(screen.getByRole('group', { name: /How satisfied were you with the activity overall/ })).toHaveFocus()
+    expect(storage.getItem('vmatch.volunteer-feedback')).toBeNull()
+    for (const [name, answer] of [
+      ['Overall satisfaction rating', '5 out of 5 stars'], ['Instruction clarity', 'Clear'],
+      ['Workload', 'About right'], ['Support level', 'Sufficient'],
+      ['Skills utilisation', 'To a great extent'], ['Volunteer again', 'Yes'], ['Coordinator follow-up', 'No'],
+    ]) fireEvent.click(within(screen.getByRole('radiogroup', { name })).getByRole('radio', { name: answer }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'More rest breaks' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
+    expect(document.querySelectorAll('.question-block[aria-invalid="true"]')).toHaveLength(1)
+    expect(screen.getByRole('group', { name: /How tired did you feel after the activity/ })).toHaveFocus()
+    expect(screen.getByText(validationMessages.fatigue_level)).toHaveAttribute('role', 'alert')
+    expect(screen.getByRole('radio', { name: '5 out of 5 stars' })).toHaveAttribute('aria-checked', 'true')
+    expect(storage.getItem('vmatch.volunteer-feedback')).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Not tired' }))
+    expect(screen.queryByText(validationMessages.fatigue_level)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
+    expect(await screen.findByRole('heading', { name: 'Feedback submitted successfully!' })).toBeInTheDocument()
+  })
+
+  it('validates, saves, reloads and edits a submission, and shows it to the coordinator', async () => {
+    const storage = storageFor()
+    open('/volunteer/feedback', storage)
+    expect(await screen.findByLabelText('Activity')).toHaveValue('')
+    expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Activity'), { target: { value: 'pantry-packing' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
+    expect(screen.getByText('Please select an overall rating.')).toBeInTheDocument()
+    for (const [name, answer] of [
+      ['Overall satisfaction rating', '5 out of 5 stars'], ['Instruction clarity', 'Clear'],
+      ['Workload', 'Too heavy'], ['Fatigue level', 'Very tired'], ['Support level', 'Sufficient'],
+      ['Skills utilisation', 'To a great extent'], ['Volunteer again', 'Yes'], ['Coordinator follow-up', 'Yes'],
+    ]) fireEvent.click(within(screen.getByRole('radiogroup', { name })).getByRole('radio', { name: answer }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'More rest breaks' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'What could we improve?' }), { target: { value: 'More breaks please' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
+    expect(await screen.findByRole('heading', { name: 'Feedback submitted successfully!' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Saved answers' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'View feedback' }))
+    expect(await screen.findByText('More breaks please')).toBeInTheDocument()
+
+    cleanup()
+    open('/volunteer/feedback/review', storage)
+    fireEvent.click(await screen.findByRole('button', { name: 'View Answers' }))
+    expect(screen.getByText('More breaks please')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Feedback' }))
+    const comment = await screen.findByRole('textbox', { name: 'What could we improve?' })
+    expect(comment).toHaveValue('More breaks please')
+    fireEvent.change(comment, { target: { value: 'A longer briefing' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+    expect(await screen.findByRole('heading', { name: 'Feedback updated successfully!' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'View feedback' }))
+    expect(await screen.findByText('A longer briefing')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Submitted feedback (1)' })).toBeInTheDocument()
+
+    cleanup()
+    storage.setItem('vmatch.session', 'coordinator-neighbourhood')
+    open('/organisation/feedback', storage)
+    expect(await screen.findByRole('heading', { name: 'Feedback overview' })).toBeInTheDocument()
+    const activitySelector = await screen.findByLabelText('Activity')
+    expect(activitySelector).toHaveValue('')
+    expect(screen.queryByText('Average satisfaction')).not.toBeInTheDocument()
+    fireEvent.change(activitySelector, { target: { value: 'pantry-packing' } })
+    expect(await screen.findByText('5.0 / 5')).toBeInTheDocument()
+    expect(screen.getByText('Prioritise review')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+    expect(screen.getByText('A longer briefing')).toBeInTheDocument()
+  })
+
+  it('shows coordinator feedback only after selecting an activity and clears details when switching', async () => {
+    const accounts = createLocalAccounts(storageFor('coordinator-neighbourhood'))
+    accounts.feedback.list = async () => [
+      { ...completedAnswers, activity_id: 'pantry-packing', activity_title: 'Community pantry packing', submission_reference: 'pantry-feedback', submitted_at: '2026-11-01T10:00:00Z', improvement_feedback: 'Pantry comment' },
+      { ...completedAnswers, activity_id: 'greener-neighbourhood', activity_title: 'Grow a greener neighbourhood', submission_reference: 'garden-feedback', submitted_at: '2026-11-01T10:00:00Z', overall_satisfaction: 2, improvement_feedback: 'Garden comment' },
+    ]
+    render(<MemoryRouter initialEntries={['/organisation/feedback']}><AuthProvider accounts={accounts}><AppRoutes /></AuthProvider></MemoryRouter>)
+    const selector = await screen.findByLabelText('Activity')
+    expect(selector).toHaveValue('')
+    expect(screen.queryByText('Total submissions')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Individual feedback' })).not.toBeInTheDocument()
+    fireEvent.change(selector, { target: { value: 'pantry-packing' } })
+    expect(screen.getByText('5.0 / 5')).toBeInTheDocument()
+    expect(screen.queryByText('pantry-feedback')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Feedback 1/ }))
+    expect(screen.getByText('Pantry comment')).toBeInTheDocument()
+    expect(screen.queryByText('Garden comment')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Change activity' }))
+    expect(screen.queryByText('Total submissions')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Activity'), { target: { value: 'greener-neighbourhood' } })
+    expect(screen.getByText('2.0 / 5')).toBeInTheDocument()
+    expect(screen.queryByText('Pantry comment')).not.toBeInTheDocument()
+    expect(screen.queryByText('garden-feedback')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Feedback 1/ })).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(screen.getByRole('button', { name: /Feedback 1/ }))
+    expect(screen.getByText('Garden comment')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Change activity' }))
+    expect(screen.queryByText('Total submissions')).not.toBeInTheDocument()
+    expect(screen.queryByText('Garden comment')).not.toBeInTheDocument()
+    expect(screen.getByText('Choose an activity to view its feedback.')).toBeInTheDocument()
+  })
+
+  it('requires an explicit eligible activity selection even with an activity URL parameter', async () => {
+    open('/volunteer/feedback?activity=pantry-packing', storageFor())
+    const activity = await screen.findByLabelText('Activity')
+    expect(activity).toHaveValue('')
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
+    expect(within(activity).getAllByRole('option').map((option) => option.value)).toEqual(['', 'pantry-packing'])
+    fireEvent.change(activity, { target: { value: 'pantry-packing' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'What could we improve?' }), { target: { value: 'Old activity notes' } })
+    expect(screen.queryByLabelText('Activity')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Change activity' }))
+    expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Choose an activity' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Activity'), { target: { value: 'pantry-packing' } })
+    expect(screen.getByRole('textbox', { name: 'What could we improve?' })).toHaveValue('')
+  })
+
+  it('keeps another volunteer’s feedback private', async () => {
+    const storage = storageFor()
+    const accounts = createLocalAccounts(storage)
+    await accounts.feedback.save(await accounts.getSession(), 'pantry-packing', completedAnswers)
+    storage.setItem('vmatch.session', 'applicant-daniel')
+    expect(await accounts.feedback.list({ id: 'applicant-daniel', role: 'volunteer' })).toEqual([])
+  })
+
+  it.each([
+    ['/volunteer/feedback', 'coordinator-neighbourhood', 'Organization'],
+    ['/volunteer/feedback/review', 'coordinator-neighbourhood', 'Organization'],
+    ['/organisation/feedback', 'volunteer-maya', 'My profile'],
+  ])('redirects the wrong role from %s', async (path, id, heading) => {
+    open(path, storageFor(id))
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Feedback pages' })).not.toBeInTheDocument()
+  })
+
+  it('shows a loading failure and can retry', async () => {
+    const accounts = createLocalAccounts(storageFor())
+    let fail = true
+    accounts.feedback.list = async () => { if (fail) throw new Error('Connection lost'); return [] }
+    render(<MemoryRouter initialEntries={['/volunteer/feedback/review']}><AuthProvider accounts={accounts}><AppRoutes /></AuthProvider></MemoryRouter>)
+    expect(await screen.findByText('Connection lost')).toBeInTheDocument()
+    fail = false
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('No saved feedback yet.')).toBeInTheDocument()
+  })
+
+  it('keeps answers and shows an error instead of a success screen when saving fails', async () => {
+    const accounts = createLocalAccounts(storageFor())
+    accounts.feedback.list = async () => [{ ...completedAnswers, activity_id: 'pantry-packing', activity_title: 'Community pantry packing', submission_reference: 'saved-feedback' }]
+    accounts.feedback.save = async () => { throw new Error('Could not save feedback') }
+    render(<MemoryRouter initialEntries={['/volunteer/feedback?edit=saved-feedback']}><AuthProvider accounts={accounts}><AppRoutes /></AuthProvider></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Changes' }))
+    expect(await screen.findByText('Could not save feedback')).toHaveAttribute('role', 'alert')
+    expect(screen.queryByText('Feedback updated successfully!')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'View feedback' })).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'What could we improve?' })).toHaveValue('More breaks please')
+  })
+})

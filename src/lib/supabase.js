@@ -1,3 +1,4 @@
+import { createSupabaseFeedback } from './feedback.js'
 import { createClient } from '@supabase/supabase-js'
 import { createSupabaseActivities } from './activitiesApi.js'
 import { createSupabaseApplications } from './applicationsApi.js'
@@ -124,6 +125,7 @@ async function loadProfile(client, user) {
 
 export function createSupabaseAccounts(client) {
   return {
+    feedback: createSupabaseFeedback(client),
     async getSession() {
       const { data } = await client.auth.getSession()
       if (!data.session?.user) {
