@@ -28,10 +28,15 @@ describe('feedback persistence', () => {
     expect(record.future_preferences).toEqual(['Additional training'])
   })
 
-  it('reports database failures instead of claiming a successful save', async () => {
-    const query = { insert: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(), single: vi.fn().mockResolvedValue({ data: null, error: { code: '42501' } }) }
+  it.each([
+    ['42501', 'Feedback access was denied by the database'],
+    ['PGRST205', 'Feedback has not been set up in the database yet'],
+    ['42P01', 'Feedback has not been set up in the database yet'],
+    ['NETWORK_ERROR', 'Feedback could not be loaded or saved'],
+  ])('reports database error %s instead of claiming a successful save', async (code, message) => {
+    const query = { insert: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(), single: vi.fn().mockResolvedValue({ data: null, error: { code } }) }
     const client = { auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: volunteer.id } } }) }, from: vi.fn().mockReturnValue(query) }
-    await expect(createSupabaseFeedback(client).save(volunteer, 'activity-1', answers)).rejects.toThrow('could not be loaded or saved')
+    await expect(createSupabaseFeedback(client).save(volunteer, 'activity-1', answers)).rejects.toThrow(message)
   })
 
   it('reloads saved answers and scopes updates to the same owner and activity', async () => {

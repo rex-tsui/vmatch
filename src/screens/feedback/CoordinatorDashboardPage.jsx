@@ -1,24 +1,16 @@
-
-export default function CoordinatorDashboardPage({ selectedActivity, setSelectedActivity, setExpandedRecord, activityIds, dashboardRecords, activityRecords, averageSatisfaction, distribution, expandedRecord, summaryLabels, formatAnswer }) {
+import { formatFeedbackDate } from '../../lib/feedbackFields.js'
+export default function CoordinatorDashboardPage({ selectedActivity, setSelectedActivity, setExpandedRecord, dashboardRecords, activityRecords, averageSatisfaction, distribution, expandedRecord, summaryLabels, formatAnswer }) {
   return (
     <>
-              <label className="dashboard-label" htmlFor="activity-selector">Activity</label>
-              <select
-                id="activity-selector"
-                className="dashboard-select"
-                value={selectedActivity}
-                onChange={(event) => {
-                  setSelectedActivity(event.target.value)
+              <button
+                type="button"
+                className="feedback-change-activity"
+                onClick={() => {
+                  setSelectedActivity('')
                   setExpandedRecord(null)
                 }}
-              >
-                {activityIds.map((activity) => (
-                  <option key={activity} value={activity}>
-                    {dashboardRecords.find((record) => record.activity_id === activity)?.activity_title || activity} ({dashboardRecords.filter((record) => record.activity_id === activity).length})
-                  </option>
-                ))}
-              </select>
-              <h1 className="activity-name">{dashboardRecords.find((record) => record.activity_id === selectedActivity)?.activity_title || selectedActivity}</h1>
+              >Change activity</button>
+              <h2 className="activity-name">{dashboardRecords.find((record) => record.activity_id === selectedActivity)?.activity_title || 'Activity unavailable'}</h2>
 
               <div className="dashboard-metrics">
                 <article><span>Total submissions</span><strong>{activityRecords.length}</strong></article>
@@ -49,8 +41,8 @@ export default function CoordinatorDashboardPage({ selectedActivity, setSelected
                         onClick={() => setExpandedRecord(expandedRecord === index ? null : index)}
                         aria-expanded={expandedRecord === index}
                       >
-                        <span>{record.submission_reference || `LOCAL-${index + 1}`}</span>
-                        <small>{new Date(record.submitted_at).toLocaleDateString()}</small>
+                        <span>Feedback {index + 1}</span>
+                        <small>{formatFeedbackDate(record.submitted_at)}</small>
                       </button>
                       <div className="concern-indicators">
                         {record.workload === 'Too heavy' && <span>Workload concern</span>}
@@ -60,7 +52,7 @@ export default function CoordinatorDashboardPage({ selectedActivity, setSelected
                       {expandedRecord === index && (
                         <div className="record-detail">
                           <h3>Complete answers</h3>
-                          <p className="record-date">{new Date(record.submitted_at).toLocaleString()}</p>
+                          <p className="record-date">Submitted {formatFeedbackDate(record.submitted_at)}</p>
                           <dl>
                             {Object.keys(summaryLabels).map((field) => (
                               <div key={field}>
