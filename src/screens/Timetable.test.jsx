@@ -352,6 +352,7 @@ describe('timetable screens', () => {
     expect(screen.getByLabelText('Date')).toHaveValue('2025-05-22')
     expect(screen.getByLabelText('Date')).toHaveAttribute('min', '2025-05-22')
     expect(screen.getByLabelText('Date')).toHaveAttribute('max', '2025-05-22')
+    expect(screen.queryByLabelText('Repeat weekly')).not.toBeInTheDocument()
   })
 
   it('lets a coordinator assign a joined volunteer to a calendar date', async () => {

@@ -117,6 +117,7 @@ function Calendar({ activity, activities }) {
   const formActivity = activities.find((item) => item.id === formActivityId) ?? activity
   const firstActivityDate = formActivity.dateKey
   const lastActivityDate = formActivity.endDate || formActivity.dateKey
+  const canRepeat = firstActivityDate !== lastActivityDate
   const [savedAssignments, setSavedAssignments] = useState({
     items: [],
     excludedActivityShifts: [],
@@ -366,7 +367,10 @@ function Calendar({ activity, activities }) {
       normalizeTime(assignment?.endTime ?? shift.endTime) ||
         defaultShiftEnd(startTime, shiftActivity.endTime),
     )
-    setShiftRepeats(Boolean(assignment?.repeatUntil))
+    setShiftRepeats(
+      Boolean(assignment?.repeatUntil) &&
+        shiftActivity.dateKey !== (shiftActivity.endDate || shiftActivity.dateKey),
+    )
     setRepeatUntil(
       assignment?.repeatUntil ??
       clampDate(addDays(shift.date, 7), shiftActivity.dateKey, shiftActivity.endDate || shiftActivity.dateKey),
@@ -393,6 +397,7 @@ function Calendar({ activity, activities }) {
 
   async function addShift(event) {
     event.preventDefault()
+    const repeats = canRepeat && shiftRepeats
     if (!shiftDate || !shiftStartTime || !shiftEndTime || !shiftVolunteerId) {
       setFormError('Choose a volunteer, date, and time.')
       return
@@ -405,17 +410,17 @@ function Calendar({ activity, activities }) {
       setFormError('End time must be after start time.')
       return
     }
-    if (shiftRepeats && (!repeatUntil || repeatUntil < shiftDate)) {
+    if (repeats && (!repeatUntil || repeatUntil < shiftDate)) {
       setFormError('Choose an end date on or after the first shift date.')
       return
     }
-    if (shiftRepeats && repeatUntil > lastActivityDate) {
+    if (repeats && repeatUntil > lastActivityDate) {
       setFormError('Repeat end date must be within the activity date range.')
       return
     }
     const newDates = []
     const start = new Date(`${shiftDate}T12:00:00`)
-    const end = shiftRepeats ? new Date(`${repeatUntil}T12:00:00`) : start
+    const end = repeats ? new Date(`${repeatUntil}T12:00:00`) : start
     for (const date = new Date(start); date <= end; date.setDate(date.getDate() + 7)) {
       newDates.push(dateKey(date))
     }
@@ -443,7 +448,7 @@ function Calendar({ activity, activities }) {
       startTime: shiftStartTime,
       endTime: shiftEndTime,
       time: formatTimeRange(shiftStartTime, shiftEndTime),
-      repeatUntil: shiftRepeats ? repeatUntil : null,
+      repeatUntil: repeats ? repeatUntil : null,
       remarks: remarks.trim(),
     }
     stageAssignment(assignment)
@@ -978,23 +983,25 @@ function Calendar({ activity, activities }) {
                   this date.
                 </p>
               ) : null}
-              <label className="flex items-center gap-2 text-sm text-[#374151]">
-                <input
-                  type="checkbox"
-                  checked={shiftRepeats}
-                  onChange={(event) => {
-                    setShiftRepeats(event.target.checked)
-                    if (event.target.checked && shiftDate) {
-                      setRepeatUntil(
-                        clampDate(addDays(shiftDate, 7), shiftDate, lastActivityDate),
-                      )
-                    }
-                  }}
-                  className="size-4 accent-[#0F766E]"
-                />
-                Repeat weekly
-              </label>
-              {shiftRepeats ? (
+              {canRepeat ? (
+                <label className="flex items-center gap-2 text-sm text-[#374151]">
+                  <input
+                    type="checkbox"
+                    checked={shiftRepeats}
+                    onChange={(event) => {
+                      setShiftRepeats(event.target.checked)
+                      if (event.target.checked && shiftDate) {
+                        setRepeatUntil(
+                          clampDate(addDays(shiftDate, 7), shiftDate, lastActivityDate),
+                        )
+                      }
+                    }}
+                    className="size-4 accent-[#0F766E]"
+                  />
+                  Repeat weekly
+                </label>
+              ) : null}
+              {canRepeat && shiftRepeats ? (
                 <label className="flex flex-col gap-1 text-sm font-medium text-[#374151]">
                   Repeat until
                   <input
