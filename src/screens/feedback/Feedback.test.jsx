@@ -74,10 +74,12 @@ describe('feedback pages', () => {
     expect(screen.queryByRole('heading', { name: 'Saved answers' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'View feedback' }))
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
     expect(await screen.findByText('More breaks please')).toBeInTheDocument()
 
     cleanup()
     open('/volunteer/feedback/review', storage)
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
     fireEvent.click(await screen.findByRole('button', { name: 'View Answers' }))
     expect(screen.getByText('More breaks please')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Edit Feedback' }))
@@ -87,6 +89,7 @@ describe('feedback pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     expect(await screen.findByRole('heading', { name: 'Feedback updated successfully!' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'View feedback' }))
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
     expect(await screen.findByText('A longer briefing')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Submitted feedback (1)' })).toBeInTheDocument()
 
@@ -136,13 +139,19 @@ describe('feedback pages', () => {
     expect(screen.getByText('Choose an activity to view its feedback.')).toBeInTheDocument()
   })
 
-  it.each(['activity', 'activity_id'])('opens an eligible activity directly using %s and keeps feedback links in that activity', async (parameter) => {
+  it.each(['activity', 'activity_id'])('requires activity selection before showing questions even with %s in the URL', async (parameter) => {
     open(`/volunteer/feedback?${parameter}=pantry-packing`, storageFor())
-    expect(await screen.findByRole('button', { name: 'Submit Feedback' })).toBeInTheDocument()
+    const selector = await screen.findByLabelText('Activity')
+    expect(selector).toHaveValue('')
+    expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    fireEvent.change(selector, { target: { value: 'pantry-packing' } })
+    expect(screen.getByRole('button', { name: 'Submit Feedback' })).toBeInTheDocument()
     expect(screen.getByText('Community pantry packing')).toBeInTheDocument()
     expect(screen.queryByLabelText('Activity')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Change activity' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to activity' })).toHaveAttribute('href', '/volunteer/activities/pantry-packing')
+    fireEvent.click(screen.getByRole('button', { name: 'Change activity' }))
+    expect(screen.getByLabelText('Activity')).toHaveValue('')
+    expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'My feedback' })).toHaveAttribute('href', '/volunteer/feedback/review?activity=pantry-packing')
   })
 
@@ -163,6 +172,8 @@ describe('feedback pages', () => {
     const accounts = createLocalAccounts(storage)
     await accounts.feedback.save(await accounts.getSession(), 'pantry-packing', completedAnswers)
     open(`/volunteer/feedback?${parameter}=pantry-packing`, storage)
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
     expect(await screen.findByRole('heading', { name: 'Saved answers' })).toBeInTheDocument()
     expect(screen.getByText('More breaks please')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
@@ -173,6 +184,7 @@ describe('feedback pages', () => {
     fireEvent.change(comment, { target: { value: 'Updated activity feedback' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     fireEvent.click(await screen.findByRole('button', { name: 'View feedback' }))
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
     expect(await screen.findByText('Updated activity feedback')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Submit feedback' })).toHaveAttribute('href', '/volunteer/feedback?activity=pantry-packing')
     expect(JSON.parse(storage.getItem('vmatch.volunteer-feedback'))).toHaveLength(1)
@@ -184,26 +196,38 @@ describe('feedback pages', () => {
     expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
   })
 
-  it.each(['activity', 'activity_id'])('opens only the requested activity in the volunteer review using %s', async (parameter) => {
+  it.each(['activity', 'activity_id'])('requires selection in review with %s and isolates answers when switching activities', async (parameter) => {
     const accounts = createLocalAccounts(storageFor())
     accounts.feedback.list = async () => [
       { ...completedAnswers, activity_id: 'pantry-packing', activity_title: 'Pantry activity', submission_reference: 'pantry-feedback' },
       { ...completedAnswers, activity_id: 'greener-neighbourhood', activity_title: 'Garden activity', submission_reference: 'garden-feedback', improvement_feedback: 'Other activity comment' },
     ]
     render(<MemoryRouter initialEntries={[`/volunteer/feedback/review?${parameter}=pantry-packing`]}><AuthProvider accounts={accounts}><AppRoutes /></AuthProvider></MemoryRouter>)
+    expect(await screen.findByLabelText('Activity')).toHaveValue('')
+    expect(screen.queryByRole('heading', { name: 'Saved answers' })).not.toBeInTheDocument()
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
     expect(await screen.findByRole('heading', { name: 'Saved answers' })).toBeInTheDocument()
     expect(screen.getByText('Pantry activity')).toBeInTheDocument()
     expect(screen.queryByText('Garden activity')).not.toBeInTheDocument()
     expect(screen.queryByText('Other activity comment')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Change activity' }))
+    expect(screen.queryByText('More breaks please')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Activity'), { target: { value: 'greener-neighbourhood' } })
+    expect(screen.getByText('Other activity comment')).toBeInTheDocument()
+    expect(screen.queryByText('More breaks please')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Feedback' }))
+    expect(await screen.findByRole('textbox', { name: 'What could we improve?' })).toHaveValue('Other activity comment')
   })
 
-  it.each(['activity', 'activity_id'])('opens a coordinator activity directly using %s even when no feedback exists', async (parameter) => {
+  it.each(['activity', 'activity_id'])('requires coordinator selection with %s and includes activities without feedback', async (parameter) => {
     open(`/organisation/feedback?${parameter}=pantry-packing`, storageFor('coordinator-neighbourhood'))
+    expect(screen.queryByText('Total submissions')).not.toBeInTheDocument()
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
     expect(await screen.findByText('Total submissions')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Community pantry packing' })).toBeInTheDocument()
     expect(screen.getByText('No feedback has been submitted for this activity yet.')).toBeInTheDocument()
     expect(screen.queryByLabelText('Activity')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to activity' })).toHaveAttribute('href', '/organisation/activities/pantry-packing')
+    expect(screen.getByRole('button', { name: 'Change activity' })).toBeInTheDocument()
   })
 
   it('opens only the requested coordinator activity statistics', async () => {
@@ -213,24 +237,30 @@ describe('feedback pages', () => {
       { ...completedAnswers, activity_id: 'greener-neighbourhood', submission_reference: 'garden-feedback', overall_satisfaction: 1 },
     ]
     render(<MemoryRouter initialEntries={['/organisation/feedback?activity=pantry-packing']}><AuthProvider accounts={accounts}><AppRoutes /></AuthProvider></MemoryRouter>)
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
     expect(await screen.findByText('5.0 / 5')).toBeInTheDocument()
     expect(screen.queryByText('1.0 / 5')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Activity')).not.toBeInTheDocument()
   })
 
-  it('rejects a coordinator activity belonging to another organization', async () => {
+  it('excludes activities belonging to another organization from the coordinator picker', async () => {
     const accounts = createLocalAccounts(storageFor('coordinator-neighbourhood'))
-    accounts.activities.getById = async () => ({ id: 'other-activity', title: 'Private activity', organisation: 'Another organization' })
+    accounts.activities.listCoordinatorPublished = async () => [
+      { id: 'other-activity', title: 'Private activity', organisation: 'Another organization' },
+      { id: 'own-activity', title: 'Our activity', organisation: 'Neighbourhood Collective' },
+    ]
     render(<MemoryRouter initialEntries={['/organisation/feedback?activity=other-activity']}><AuthProvider accounts={accounts}><AppRoutes /></AuthProvider></MemoryRouter>)
-    expect(await screen.findByText('Activity not found for your organization.')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Activity')).toHaveValue('')
+    expect(screen.queryByRole('option', { name: 'Private activity' })).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Our activity' })).toBeInTheDocument()
     expect(screen.queryByText('Private activity')).not.toBeInTheDocument()
     expect(screen.queryByText('Total submissions')).not.toBeInTheDocument()
   })
 
-  it('submits and reloads feedback from the existing Leave feedback button URL without choosing an activity', async () => {
+  it('selects an activity, fills feedback and shows success from the Leave feedback URL', async () => {
     const storage = storageFor()
     open('/volunteer/feedback?activity_id=pantry-packing', storage)
-    await screen.findByRole('button', { name: 'Submit Feedback' })
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
     expect(screen.queryByLabelText('Activity')).not.toBeInTheDocument()
     for (const [name, answer] of [
       ['Overall satisfaction rating', '5 out of 5 stars'], ['Instruction clarity', 'Clear'],
@@ -239,7 +269,10 @@ describe('feedback pages', () => {
     ]) fireEvent.click(within(screen.getByRole('radiogroup', { name })).getByRole('radio', { name: answer }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'More rest breaks' }))
     fireEvent.click(screen.getByRole('button', { name: 'Submit Feedback' }))
+    expect(await screen.findByRole('heading', { name: 'Feedback submitted successfully!' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Submit Feedback' })).not.toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: 'View feedback' }))
+    fireEvent.change(await screen.findByLabelText('Activity'), { target: { value: 'pantry-packing' } })
     expect(await screen.findByRole('heading', { name: 'Saved answers' })).toBeInTheDocument()
     const [record] = JSON.parse(storage.getItem('vmatch.volunteer-feedback'))
     expect(record.activity_id).toBe('pantry-packing')

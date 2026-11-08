@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import profilePhoto from '../assets/profile-photo.png'
 import { useAuth } from '../auth/useAuth.js'
-import { PrimaryButton } from '../components/Fields.jsx'
+import { PrimaryButton, SecondaryButton } from '../components/Fields.jsx'
 import { PageTitle } from '../components/PageTitle.jsx'
 import { dottedList, listItems } from '../lib/accounts.js'
 
@@ -66,6 +66,12 @@ export function VolunteerProfile() {
           <Detail title="Time of day">{dottedList(session.timeOfDay)}</Detail>
           <Detail title="Volunteering experience">{session.experience}</Detail>
         </section>
+        <SecondaryButton onClick={() => navigate('/volunteer/feedback')}>
+          Feedback
+        </SecondaryButton>
+        <SecondaryButton onClick={() => navigate('/volunteer/feedback/review')}>
+          View / Edit feedback
+        </SecondaryButton>
       </div>
     </>
   )
