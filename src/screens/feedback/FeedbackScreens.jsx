@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth.js'
 import { PrimaryButton } from '../../components/Fields.jsx'
 import { initialForm, summaryLabels, validateFeedback, formatAnswer } from '../../lib/feedbackFields.js'
@@ -9,15 +9,8 @@ import CoordinatorDashboardPage from './CoordinatorDashboardPage.jsx'
 import './feedback.css'
 
 function FeedbackFrame({ children, selecting = false }) {
-  const { feedback, session } = useAuth()
-  const [params] = useSearchParams()
-  const activityId = params.get('activity_id') || params.get('activity')
-  const activityQuery = activityId ? `?activity=${encodeURIComponent(activityId)}` : ''
+  const { feedback } = useAuth()
   return <div className={`feedback-page${selecting ? ' is-selecting' : ''}`}>
-    {session.role === 'volunteer' && <nav className="feedback-links" aria-label="Feedback pages">
-      <Link to={`/volunteer/feedback${activityQuery}`}>Submit feedback</Link>
-      <Link to={`/volunteer/feedback/review${activityQuery}`}>My feedback</Link>
-    </nav>}
     {feedback.mode === 'demo' && <p className="dashboard-warning">Demo mode: feedback is saved in this browser only. Supabase is not configured.</p>}
     {children}
   </div>
@@ -89,7 +82,8 @@ export function FeedbackForm() {
         if (record && !activities.some((row) => row.id === record.activity_id)) activities.push({ id: record.activity_id, title: record.activity_title })
         if (requestedActivity && !record && !activities.some((row) => row.id === requestedActivity) && !records.some((row) => row.activity_id === requestedActivity)) throw new Error('You can only give feedback for an activity you have applied to.')
         if (active) {
-          setState({ requestKey, loading: false, error: '', activities, records, activityId: record?.activity_id || '', form: record ? { ...initialForm, ...record } : { ...initialForm } })
+          const availableActivities = reference ? activities : activities.filter((activity) => !records.some((row) => row.activity_id === activity.id))
+          setState({ requestKey, loading: false, error: '', activities: availableActivities, records, activityId: record?.activity_id || '', form: record ? { ...initialForm, ...record } : { ...initialForm } })
           setSavedRecord(null)
           setErrors({})
           setSaveError('')
@@ -137,9 +131,6 @@ export function FeedbackForm() {
   if (state.loading || state.requestKey !== requestKey) return <FeedbackFrame><p role="status">Loading feedback…</p></FeedbackFrame>
   if (state.error) return <FeedbackFrame><LoadError error={state.error} retry={() => setAttempt((value) => value + 1)} /></FeedbackFrame>
 
-  const existingRecord = !reference && state.records.find((row) => row.activity_id === state.activityId)
-  if (existingRecord && !savedRecord) return <Navigate replace to={`/volunteer/feedback/review?activity=${encodeURIComponent(state.activityId)}&reference=${encodeURIComponent(existingRecord.submission_reference)}`} />
-
   if (savedRecord) return <FeedbackFrame selecting>
     <div className="activity-picker-stage">
       <section className="activity-picker-card feedback-submission-success" ref={successRef} tabIndex={-1} aria-labelledby="feedback-success-title">
@@ -158,9 +149,9 @@ export function FeedbackForm() {
 
   return <FeedbackFrame selecting={!hasSelectedActivity}>
     {state.loading ? <p role="status">Loading feedback…</p> : state.error ? <LoadError error={state.error} retry={() => setAttempt((value) => value + 1)} /> : !hasSelectedActivity ?
-      <ActivityPicker title="Choose an activity" description="Select an activity you have applied to before giving feedback." activities={state.activities} onSelect={selectActivity} emptyMessage="No activities available for feedback. You can leave feedback for an activity you have applied to." /> : <>
+      <ActivityPicker title="Choose an activity" description="Select an activity you have applied to before giving feedback." activities={state.activities} onSelect={selectActivity} emptyMessage="No activities awaiting feedback. Only activities you have applied to and have not already reviewed appear here." /> : <>
       <div className="mobile-page-intro"><p>Activity feedback</p><h1>{reference ? 'Edit your feedback' : 'Tell us about your experience'}</h1><span>{state.activities.find((activity) => activity.id === state.activityId)?.title}</span></div>
-      {reference ? <Link className="feedback-change-activity" to={requestedActivity ? `/volunteer/activities/${encodeURIComponent(requestedActivity)}` : '/volunteer/feedback/review'}>{requestedActivity ? 'Back to activity' : 'Back to my feedback'}</Link> : <button type="button" className="feedback-change-activity" disabled={saving} onClick={() => selectActivity('')}>Change activity</button>}
+      {reference ? <PrimaryButton className="mb-5" disabled={saving} onClick={() => navigate('/volunteer/feedback/review')}>Back to my feedback</PrimaryButton> : <button type="button" className="feedback-change-activity" disabled={saving} onClick={() => selectActivity('')}>Change activity</button>}
       <form ref={formRef} onSubmit={submit} noValidate>
         <p className="mb-4 text-sm text-[#6B7280]">Answer all required selections. Written comments are optional.</p>
         {Object.values(errors).some(Boolean) && <p role="alert" className="mb-4 text-sm font-semibold text-[#B91C1C]">Please answer the questions marked in red below. {errors.activity}</p>}
