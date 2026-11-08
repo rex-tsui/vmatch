@@ -5,6 +5,7 @@ import { Description } from '../components/Section.jsx'
 import { DateBadge, ShiftCount } from '../components/ShiftCard.jsx'
 import { createActivityStore } from '../lib/activityStore.js'
 import { createShiftAssignmentStore } from '../lib/shiftAssignments.js'
+import { Link } from 'react-router-dom'
 import { VolunteerCalendar } from './VolunteerCalendar.jsx'
 
 function formatDate(date) {
@@ -120,9 +121,14 @@ export function VolunteerTimetable() {
                   (item) => item.id === assignment.activityId,
                 )
                 const date = new Date(`${assignment.date}T12:00:00`)
+                const ActivityWrapper = activity ? Link : 'article'
+                const activityLinkProps = activity
+                  ? { to: `/volunteer/activities/${assignment.activityId}` }
+                  : {}
                 return (
-                  <article
+                  <ActivityWrapper
                     key={assignment.id}
+                    {...activityLinkProps}
                     className="flex items-center gap-3.5 rounded-xl bg-white p-3.5 shadow-sm"
                   >
                     <DateBadge
@@ -149,7 +155,7 @@ export function VolunteerTimetable() {
                         </p>
                       ) : null}
                     </div>
-                  </article>
+                  </ActivityWrapper>
                 )
               })}
             </section>

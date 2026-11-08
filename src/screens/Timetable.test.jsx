@@ -174,6 +174,9 @@ describe('timetable screens', () => {
     expect(within(assignedActivities).getByText('9:00 AM–5:00 PM')).toBeInTheDocument()
     expect(within(assignedActivities).getByText('Clissold Community Garden')).toBeInTheDocument()
     expect(within(assignedActivities).getByText('Remarks: Bring gloves')).toBeInTheDocument()
+    expect(
+      within(assignedActivities).getByRole('link', { name: /Community garden morning/ }),
+    ).toHaveAttribute('href', '/volunteer/activities/garden-18')
     expect(screen.queryByText('Park clean-up afternoon')).not.toBeInTheDocument()
     expect(screen.queryByText('Seedling workshop')).not.toBeInTheDocument()
     const calendar = screen.getByRole('region', { name: 'May 2025 assigned shifts' })
@@ -182,15 +185,15 @@ describe('timetable screens', () => {
       assignedActivities.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Add shift' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '9:00 AM–5:00 PM, Community garden morning' }))
-    const details = screen.getByRole('dialog', { name: 'Community garden morning' })
-    expect(details).toBeInTheDocument()
-    expect(within(details).getAllByText('Sunday, May 18, 2025')).toHaveLength(2)
-    expect(within(details).getByText('Clissold Community Garden')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Timetable' })).toHaveAttribute('aria-current', 'page')
+    fireEvent.click(screen.getByRole('link', { name: '9:00 AM–5:00 PM, Community garden morning' }))
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('/volunteer/activities/garden-18'),
+    )
+    expect(await screen.findByRole('heading', { name: 'Activity' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Timetable' })).not.toHaveAttribute('aria-current')
     expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveAttribute('aria-current')
     expect(document.querySelector('main')).toHaveClass('overflow-y-auto', 'overscroll-none')
-    expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '1' })
+    expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '0' })
   })
 
   it('opens the volunteer timetable from My profile', async () => {

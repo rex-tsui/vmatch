@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { weekdays } from '../lib/timetable.js'
 
 function dateKey(date) {
@@ -48,15 +49,6 @@ function assignmentOccurrences(assignments, activities) {
   })
 }
 
-function formatDate(date) {
-  return new Intl.DateTimeFormat('en', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  }).format(new Date(`${date}T12:00:00`))
-}
-
 export function VolunteerCalendar({ assignments, activities }) {
   const occurrences = useMemo(
     () => assignmentOccurrences(assignments, activities),
@@ -65,7 +57,6 @@ export function VolunteerCalendar({ assignments, activities }) {
   const [month, setMonth] = useState(() =>
     assignments.length ? new Date(`${assignments[0].date}T12:00:00`) : new Date(),
   )
-  const [detailsShift, setDetailsShift] = useState(null)
 
   const monthStart = new Date(month.getFullYear(), month.getMonth(), 1)
   const calendarStart = new Date(
@@ -135,16 +126,15 @@ export function VolunteerCalendar({ assignments, activities }) {
                   </span>
                   <span className="mt-1 flex w-full flex-col gap-1">
                     {shifts.slice(0, 2).map((shift) => (
-                      <button
+                      <Link
                         key={`${shift.id}-${shift.occurrenceDate}`}
-                        type="button"
+                        to={`/volunteer/activities/${shift.activityId}`}
                         title={`${shift.title}${shift.time ? ` · ${shift.time}` : ''}`}
                         aria-label={`${shift.time ? `${shift.time}, ` : ''}${shift.title}`}
-                        onClick={() => setDetailsShift(shift)}
-                        className="w-full truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-left text-[10px] font-medium leading-none text-[#9A5B3C]"
+                        className="block w-full truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-left text-[10px] font-medium leading-none text-[#9A5B3C]"
                       >
                         {shift.time ? shift.time.split('–')[0].trim() : shift.title}
-                      </button>
+                      </Link>
                     ))}
                     {shifts.length > 2 ? (
                       <span className="text-[10px] text-[#6B7280]">+{shifts.length - 2}</span>
@@ -156,58 +146,6 @@ export function VolunteerCalendar({ assignments, activities }) {
           </div>
         </div>
       </section>
-
-      {detailsShift ? (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setDetailsShift(null)
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="assigned-shift-heading"
-            className="w-full max-w-[402px] rounded-2xl bg-white p-5 shadow-xl"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 id="assigned-shift-heading" className="text-xl font-semibold text-[#1F2937]">
-                  {detailsShift.title}
-                </h3>
-                <p className="mt-1 text-sm text-[#6B7280]">
-                  {formatDate(detailsShift.occurrenceDate)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDetailsShift(null)}
-                aria-label="Close shift details"
-                className="rounded-full px-3 py-1 text-sm text-[#6B7280]"
-              >
-                Close
-              </button>
-            </div>
-            <div className="mt-4 flex flex-col gap-2 text-sm leading-5 text-[#6B7280]">
-              <p className="flex items-center gap-2">
-                <CalendarDays size={18} aria-hidden="true" />
-                {formatDate(detailsShift.occurrenceDate)}
-              </p>
-              <p className="flex items-center gap-2">
-                <Clock3 size={18} aria-hidden="true" />
-                {detailsShift.time || 'Time not set'}
-              </p>
-              {detailsShift.place ? (
-                <p className="flex items-center gap-2">
-                  <MapPin size={18} aria-hidden="true" />
-                  {detailsShift.place}
-                </p>
-              ) : null}
-              {detailsShift.remarks ? <p>Remarks: {detailsShift.remarks}</p> : null}
-            </div>
-          </section>
-        </div>
-      ) : null}
     </>
   )
 }
