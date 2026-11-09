@@ -123,7 +123,10 @@ export function VolunteerTimetable() {
                 const date = new Date(`${assignment.date}T12:00:00`)
                 const ActivityWrapper = activity ? Link : 'article'
                 const activityLinkProps = activity
-                  ? { to: `/volunteer/activities/${assignment.activityId}` }
+                  ? {
+                      to: `/volunteer/activities/${assignment.activityId}`,
+                      state: { from: '/volunteer/timetable' },
+                    }
                   : {}
                 return (
                   <ActivityWrapper

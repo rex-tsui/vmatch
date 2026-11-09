@@ -15,7 +15,7 @@ import {
   subMonths,
 } from 'date-fns'
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.js'
 import { ActivitySchedule } from '../components/ActivityCard.jsx'
 import { SectionHeading } from '../components/Section.jsx'
@@ -31,6 +31,8 @@ const activityStatusLabels = {
 
 export function VolunteerActivity() {
   const { activityId } = useParams()
+  const location = useLocation()
+  const backPath = location.state?.from ?? '/volunteer/activities'
   const { session, activities: activitiesApi, feedback: feedbackApi } = useAuth()
   const [activity, setActivity] = useState(null)
   const [feedbackState, setFeedbackState] = useState({ activityId: '', loading: true, records: [], error: '' })
@@ -226,7 +228,11 @@ export function VolunteerActivity() {
   return (
     <>
       <div className="flex items-center gap-2 bg-white px-6 pt-2 pb-6">
-        <Link to="/volunteer/activities" className="text-[#374151]" aria-label="Back to Open activities">
+        <Link
+          to={backPath}
+          className="text-[#374151]"
+          aria-label={backPath === '/volunteer/timetable' ? 'Back to timetable' : 'Back to Open activities'}
+        >
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
         <h1 className="font-display text-lg font-semibold text-[#1F2937]">Activity</h1>

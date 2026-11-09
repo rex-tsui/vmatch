@@ -194,6 +194,12 @@ describe('timetable screens', () => {
     expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveAttribute('aria-current')
     expect(document.querySelector('main')).toHaveClass('overflow-y-auto', 'overscroll-none')
     expect(document.querySelector('.nav-tabs')).toHaveStyle({ '--nav-index': '0' })
+    fireEvent.click(screen.getByRole('link', { name: 'Back to timetable' }))
+    expect(await screen.findByTestId('location')).toHaveTextContent('/volunteer/timetable')
+    fireEvent.click(screen.getByRole('link', { name: '9:00 AM–5:00 PM, Community garden morning' }))
+    expect(await screen.findByRole('heading', { name: 'Activity' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Back to timetable' }))
+    expect(await screen.findByTestId('location')).toHaveTextContent('/volunteer/timetable')
   })
 
   it('opens the volunteer timetable from My profile', async () => {

@@ -129,6 +129,7 @@ export function VolunteerCalendar({ assignments, activities }) {
                       <Link
                         key={`${shift.id}-${shift.occurrenceDate}`}
                         to={`/volunteer/activities/${shift.activityId}`}
+                        state={{ from: '/volunteer/timetable' }}
                         title={`${shift.title}${shift.time ? ` · ${shift.time}` : ''}`}
                         aria-label={`${shift.time ? `${shift.time}, ` : ''}${shift.title}`}
                         className="block w-full truncate rounded-md bg-[#F8F1EB] px-1 py-1 text-left text-[10px] font-medium leading-none text-[#9A5B3C]"
