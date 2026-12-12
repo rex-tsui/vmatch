@@ -2,19 +2,7 @@
 
 Vmatch is a mobile website for coordinators and the volunteers who support them. It matches an organisation’s activities with people who have the time and skills to join them.
 
-A coordinator looks after one organisation, publishes activities, and keeps a record of who has registered. A volunteer looks for activities that fit their time and skills. Both roles use the same sign-in. After sign-in, the application opens the home screen for that person’s role.
-
-## Status
-
-**Sprint 4** is the current work. A volunteer can browse open activities and apply once per activity. A coordinator can open an applicant’s profile from **Review** on Activity detail.
-
-To try the flow: sign in as a volunteer, open **Open activities**, open an activity, and apply. Sign in as a coordinator, open **My activities** and Activity detail, then **Review** to see the applicant profile.
-
-Photo and logo upload stay out for now. The production build installs on a phone and opens these screens; later sprints open in that same installed app.
-
-On **My profile**, a volunteer picks causes, districts, skills, languages, days, and times of day from the shared lists. The profile shows those choices separated by a middle dot, for example `Saturday · Sunday`. Organisation fields on **Edit organization** stay as dotted text. Causes on activities and profiles are shown as tags.
-
-The default layout is 402px wide (iPhone 17 Pro portrait). On narrower phones, the app uses the full screen width.
+A coordinator looks after one organisation, publishes activities, and keeps a record of who has registered. A volunteer looks for activities that fit their time and skills.
 
 ## Installation
 
@@ -34,19 +22,15 @@ npm install
 ```
 
 3. Copy `.env.example` to `.env`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from your Supabase project (**Project settings → API**). Restart the dev server after changing `.env`.
-
 4. **Set up the database** (pick one path):
 
    **New Supabase project** — Run [supabase/setup.sql](supabase/setup.sql) once in the SQL editor. It creates tables, row level security, and sample accounts. Do not run it on a database that already has this schema. Then run these files **in order** (they add later features that already exist in this repository—feedback, shifts, and shift assignments):
-
    - [supabase/volunteer-feedback.sql](supabase/volunteer-feedback.sql)
    - [supabase/shift-assignment.sql](supabase/shift-assignment.sql)
    - [supabase/volunteer-shift-assignments.sql](supabase/volunteer-shift-assignments.sql)
 
-   **Existing Supabase project** — Do not rerun `setup.sql`. If application timeslots are missing, run [supabase/application-availability.sql](supabase/application-availability.sql) in the SQL editor. It installs the timeslot table and the atomic application-submit function. It does not migrate or delete existing application rows or drop legacy application columns. It adds a uniqueness constraint so each volunteer has at most one application per activity; resolve any duplicate rows manually before running it. Then run the three SQL files above if feedback and shift features are not yet applied.
-
+    **Existing Supabase project** — Do not rerun `setup.sql`. If application timeslots are missing, run [supabase/application-availability.sql](supabase/application-availability.sql) in the SQL editor. It installs the timeslot table and the atomic application-submit function. It does not migrate or delete existing application rows or drop legacy application columns. It adds a uniqueness constraint so each volunteer has at most one application per activity; resolve any duplicate rows manually before running it. Then run the three SQL files above if feedback and shift features are not yet applied.
 5. **Without both environment keys**, sign-in uses two sample accounts stored in the browser (see **System details**). Published activities and coordinator tools still require a configured Supabase connection.
-
 6. Start the dev server:
 
 ```bash
@@ -71,9 +55,7 @@ Run `npm run build`, deploy the `dist` folder to HTTPS hosting (Cloudflare Pages
 
 ## System details
 
-These are **Vmatch application** sign-in details only. Usernames and passwords for hosting or database dashboards are not listed here.
-
-Sign-in is email and password for both volunteers and coordinators. There is no separate admin account in the app. New passwords must be at least 6 characters when signing up.
+Sign-in is email and password for both volunteers and coordinators. New passwords must be at least 6 characters when signing up.
 
 **Sample password for every seeded database account:** `goodtogether`
 
@@ -101,32 +83,17 @@ If Supabase keys are not set, only the browser demo accounts are available: volu
 
 The app is one React website in this folder. There is no application server. Data and sign-in go through Supabase, with Row Level Security.
 
-| Part | Choice |
-| --- | --- |
-| App | React, Vite, React Router |
-| Look | Tailwind CSS and daisyUI. Default width is 402px, the iPhone 17 Pro portrait viewport |
-| Sign-in | Supabase Auth, email and password |
-| Data | Supabase Postgres |
-| Dates | date-fns |
-| Hosting | Cloudflare Pages or Netlify, and one Supabase project |
-| Install on a phone | vite-plugin-pwa from Sprint 1. Later sprints replace the cached shell. |
+| Part               | Choice                                      |
+| ------------------ | ------------------------------------------- |
+| App                | React, Vite, React Router                   |
+| Look               | Tailwind CSS and daisyUI                    |
+| Sign-in            | Supabase Auth, email and password           |
+| Data               | Supabase Postgres                           |
+| Dates              | date-fns                                    |
+| Hosting            | Cloudflare Worker, and one Supabase project |
+| Install on a phone | vite-plugin-pwa                             |
 
 Screens are in English. On screen labels the group is spelled **Organization**. In code identifiers, use `organisation`.
-
-## Sprints
-
-Each sprint lasts one week and adds the smallest piece a person can use. A story is done when the screen matches its Figma wireframe, the correct role can complete it, and the other role cannot open that screen. From Sprint 1, that build also installs on a phone and opens the sprint’s screens from the home screen.
-
-| Sprint | Goal |
-| --- | --- |
-| 1 | Sign in, sign up, open each home, and install the app on a phone |
-| 2 | Each role can update their own page in the installed app |
-| 3 | A coordinator can publish one activity and see who registered |
-| 4 | A volunteer can look through open activities in the installed app |
-
-Scope, screen names, colours, and the glossary are in [docs/design-plan.md](docs/design-plan.md).
-
-Wireframes: [Volunteer app wireframes](https://www.figma.com/design/CgHj1798qvck1jyHJhFRE3/Volunteer-app-wireframes?node-id=71-2)
 
 ## Credits
 
